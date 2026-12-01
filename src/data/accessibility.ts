@@ -48,7 +48,7 @@ export const accessibilityContent = {
           'Keeping brand text and accents at WCAG AA contrast on cream and white backgrounds.',
           'Marking decorative images so assistive technology can skip them, and writing meaningful alternative text for informative images.',
           'Respecting prefers-reduced-motion for homepage hero motion and other non-essential animation.',
-          'Requiring prior consent before loading non-essential analytics cookies and similar trackers.',
+          'Requiring prior consent before loading optional analytics or marketing cookies and similar trackers.',
           'Reviewing reported issues and making reasonable efforts to address barriers within our control.',
         ],
       },
@@ -58,7 +58,7 @@ export const accessibilityContent = {
       },
       {
         heading: 'Third-party content and tools',
-        body: 'Some features or content may rely on third-party platforms, plugins, or embedded tools that are not fully controlled by Cybercon Solutions. These may include Cloudflare Turnstile (form bot protection), Pagefind (site search), optional Google Analytics and Apollo.io website tracking (only after consent), Auth0 (client-area sign-in), the Have I Been Pwned breach-check lookup, and the on-site chat assistant when AI providers are configured.',
+        body: 'Some features or content may rely on third-party platforms, plugins, or embedded tools that are not fully controlled by Cybercon Solutions. These may include Cloudflare Turnstile (form bot protection), Pagefind (site search), optional Google Analytics (only after analytics consent), optional Apollo.io website tracking (only after marketing consent), Auth0 (client-area sign-in), the Have I Been Pwned breach-check lookup, and the on-site chat assistant when AI providers are configured.',
         after:
           'While we work to choose and maintain tools that support accessibility, we cannot guarantee the accessibility of third-party content, integrations, or vendor-controlled features.',
       },
@@ -117,7 +117,7 @@ export const accessibilityContent = {
           'Mantener el contraste AA del texto y acentos de marca sobre fondos crema y blanco.',
           'Marcar imágenes decorativas para que la tecnología de asistencia las omita, y escribir texto alternativo útil en imágenes informativas.',
           'Respetar prefers-reduced-motion en el hero de inicio y en animaciones no esenciales.',
-          'Exigir consentimiento previo antes de cargar cookies de analítica no esenciales y rastreadores similares.',
+          'Exigir consentimiento previo antes de cargar cookies opcionales de analítica o marketing y rastreadores similares.',
           'Revisar problemas reportados y hacer esfuerzos razonables para corregir barreras bajo nuestro control.',
         ],
       },
@@ -127,7 +127,7 @@ export const accessibilityContent = {
       },
       {
         heading: 'Contenido y herramientas de terceros',
-        body: 'Algunas funciones o contenidos pueden depender de plataformas, plugins o herramientas integradas de terceros que Cybercon Solutions no controla por completo. Pueden incluir Cloudflare Turnstile (protección antibots en formularios), Pagefind (búsqueda del sitio), Google Analytics y el rastreador web de Apollo.io opcionales (solo tras consentimiento), Auth0 (inicio de sesión del área de clientes), la consulta de filtraciones Have I Been Pwned y el asistente de chat del sitio cuando hay proveedores de IA configurados.',
+        body: 'Algunas funciones o contenidos pueden depender de plataformas, plugins o herramientas integradas de terceros que Cybercon Solutions no controla por completo. Pueden incluir Cloudflare Turnstile (protección antibots en formularios), Pagefind (búsqueda del sitio), Google Analytics opcional (solo tras consentimiento de analítica), el rastreador web de Apollo.io opcional (solo tras consentimiento de marketing), Auth0 (inicio de sesión del área de clientes), la consulta de filtraciones Have I Been Pwned y el asistente de chat del sitio cuando hay proveedores de IA configurados.',
         after:
           'Aunque buscamos elegir y mantener herramientas que apoyen la accesibilidad, no podemos garantizar la accesibilidad del contenido de terceros, integraciones o funciones controladas por proveedores.',
       },

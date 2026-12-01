@@ -27,6 +27,7 @@ const hrefs = {
     breachCheck: '/services/cybersecurity/#breach-check',
     contact: '/contact/',
     call: phoneHref,
+    privacy: '/privacy/',
   },
   es: {
     assessment: '/es/assessment/',
@@ -34,6 +35,7 @@ const hrefs = {
     breachCheck: '/es/services/cybersecurity/#breach-check',
     contact: '/es/contact/',
     call: phoneHref,
+    privacy: '/es/privacy/',
   },
 };
 
@@ -127,9 +129,16 @@ const agents = CHAT_AGENTS;
     </header>
 
     <div class="chat-scroll" data-chat-scroll>
-      <div class="chat-messages" data-chat-messages aria-live="polite"></div>
+      <div class="chat-notice" data-chat-notice>
+        <p data-chat-notice-text>{initial.notice}</p>
+        <p>
+          <a data-chat-privacy href={locale === 'es' ? '/es/privacy/' : '/privacy/'}>{initial.noticeLink}</a>
+        </p>
+        <button type="button" class="btn btn-primary chat-start" data-chat-start>{initial.start}</button>
+      </div>
+      <div class="chat-messages" data-chat-messages aria-live="polite" hidden></div>
 
-      <div class="chat-suggestions" data-chat-suggestions>
+      <div class="chat-suggestions" data-chat-suggestions hidden>
         {
           initial.suggestions.map((label, index) => (
             <button type="button" class="chat-chip" data-chat-suggestion data-index={index}>
@@ -142,7 +151,7 @@ const agents = CHAT_AGENTS;
       <div class="chat-ctas" data-chat-ctas hidden></div>
     </div>
 
-    <form class="chat-form" data-chat-form>
+    <form class="chat-form" data-chat-form hidden>
       <label class="visually-hidden" for="cybercon-chat-input" data-chat-input-label>{initial.inputLabel}</label>
       <textarea
         id="cybercon-chat-input"
@@ -190,10 +199,8 @@ const agents = CHAT_AGENTS;
     var STORAGE_KEY = 'cybercon_chat_locale';
     var AGENT_KEY = 'cybercon_chat_agent';
     var chatLocale = pageLocale;
-    try {
-      var saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved === 'en' || saved === 'es') chatLocale = saved;
-    } catch (e) {}
+    var sessionReady = false;
+    var chatStarted = false;
 
     function agentById(id) {
       for (var i = 0; i < agents.length; i++) {
@@ -216,7 +223,7 @@ const agents = CHAT_AGENTS;
       return next;
     }
 
-    var agent = pickAgent();
+    var agent = agents[0];
 
     function withName(template) {
       return String(template || '').split('{name}').join(agent.name);
@@ -242,6 +249,10 @@ const agents = CHAT_AGENTS;
     var inputLabelEl = root.querySelector('[data-chat-input-label]');
     var footnoteText = root.querySelector('[data-chat-footnote-text]');
     var assessmentLink = root.querySelector('[data-chat-assessment-link]');
+    var noticeEl = root.querySelector('[data-chat-notice]');
+    var noticeText = root.querySelector('[data-chat-notice-text]');
+    var noticeLink = root.querySelector('[data-chat-privacy]');
+    var startBtn = root.querySelector('[data-chat-start]');
 
     var messages = [];
     var busy = false;
@@ -280,6 +291,12 @@ const agents = CHAT_AGENTS;
       if (inputLabelEl) inputLabelEl.textContent = copy.inputLabel;
       if (sendBtn) sendBtn.textContent = copy.send;
       if (footnoteText) footnoteText.textContent = withName(copy.footnote);
+      if (noticeText) noticeText.textContent = copy.notice;
+      if (noticeLink) {
+        noticeLink.textContent = copy.noticeLink;
+        noticeLink.setAttribute('href', links.privacy);
+      }
+      if (startBtn) startBtn.textContent = copy.start;
       if (assessmentLink) {
         assessmentLink.textContent = copy.assessmentLink;
         assessmentLink.setAttribute('href', links.assessment);
@@ -313,18 +330,42 @@ const agents = CHAT_AGENTS;
       });
     }
 
+    function restoreSession() {
+      if (sessionReady) return;
+      sessionReady = true;
+      try {
+        var saved = sessionStorage.getItem(STORAGE_KEY);
+        if (saved === 'en' || saved === 'es') chatLocale = saved;
+      } catch (e) {}
+      agent = pickAgent();
+      applyChrome();
+    }
+
+    function beginChat() {
+      if (!chatStarted) {
+        chatStarted = true;
+        if (noticeEl) noticeEl.hidden = true;
+        if (messagesEl) messagesEl.hidden = false;
+        if (form) form.hidden = false;
+        if (suggestionsEl) suggestionsEl.hidden = false;
+        if (!openedOnce) {
+          openedOnce = true;
+          welcome();
+        }
+      }
+      if (input) input.focus();
+    }
+
     function setOpen(open) {
       if (!panel || !openBtn) return;
       panel.hidden = !open;
       openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       root.classList.toggle('is-open', open);
       if (open) {
-        if (!openedOnce) {
-          openedOnce = true;
-          welcome();
-        }
+        restoreSession();
         window.setTimeout(function () {
-          if (input) input.focus();
+          if (!chatStarted && startBtn) startBtn.focus();
+          else if (input) input.focus();
         }, 50);
       }
     }
@@ -463,9 +504,11 @@ const agents = CHAT_AGENTS;
       if (next !== 'en' && next !== 'es') return;
       if (next === chatLocale) return;
       chatLocale = next;
-      try {
-        sessionStorage.setItem(STORAGE_KEY, chatLocale);
-      } catch (e) {}
+      if (sessionReady) {
+        try {
+          sessionStorage.setItem(STORAGE_KEY, chatLocale);
+        } catch (e) {}
+      }
       applyChrome();
       // Reset thread so language stays consistent for the visitor.
       messages = [];
@@ -476,8 +519,13 @@ const agents = CHAT_AGENTS;
         ctasEl.innerHTML = '';
         ctasEl.hidden = true;
       }
-      if (suggestionsEl) suggestionsEl.hidden = false;
-      if (root.classList.contains('is-open')) {
+      if (suggestionsEl) suggestionsEl.hidden = !chatStarted;
+      if (!chatStarted) {
+        if (noticeEl) noticeEl.hidden = false;
+        if (messagesEl) messagesEl.hidden = true;
+        if (form) form.hidden = true;
+      }
+      if (root.classList.contains('is-open') && chatStarted) {
         openedOnce = true;
         welcome();
       }
@@ -485,7 +533,7 @@ const agents = CHAT_AGENTS;
 
     async function sendMessage(text) {
       var trimmed = (text || '').trim();
-      if (!trimmed || busy) return;
+      if (!chatStarted || !trimmed || busy) return;
 
       if (suggestionsEl) suggestionsEl.hidden = true;
       appendBubble('user', trimmed);
@@ -580,6 +628,12 @@ const agents = CHAT_AGENTS;
         switchLocale(btn.getAttribute('data-chat-lang'));
       });
     });
+
+    if (startBtn) {
+      startBtn.addEventListener('click', function () {
+        beginChat();
+      });
+    }
 
     root.querySelectorAll('[data-chat-suggestion]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -822,6 +876,10 @@ const agents = CHAT_AGENTS;
     -webkit-overflow-scrolling: touch;
   }
 
+  .chat-messages[hidden] {
+    display: none !important;
+  }
+
   .chat-messages {
     overflow: visible;
     display: grid;
@@ -969,6 +1027,10 @@ const agents = CHAT_AGENTS;
     box-shadow: var(--shadow-focus);
   }
 
+  .chat-form[hidden] {
+    display: none !important;
+  }
+
   .chat-form {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -1017,6 +1079,42 @@ const agents = CHAT_AGENTS;
   .chat-footnote a {
     color: var(--navy);
     font-weight: 600;
+  }
+
+  .chat-notice {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid rgba(15, 44, 76, 0.12);
+    border-radius: 0.85rem;
+    background: var(--cream);
+    color: var(--navy);
+  }
+
+  .chat-notice[hidden] {
+    display: none !important;
+  }
+
+  .chat-notice p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .chat-notice a {
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  .chat-notice a:focus-visible,
+  .chat-start:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+  }
+
+  .chat-start {
+    min-height: 44px;
+    width: 100%;
   }
 
   .visually-hidden {

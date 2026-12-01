@@ -44,6 +44,13 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
 
   const response = await next();
   const headers = new Headers(response.headers);
+  if (context.request.headers.get('sec-gpc') === '1') {
+    const secure = context.url.protocol === 'https:' ? '; Secure' : '';
+    headers.append(
+      'set-cookie',
+      `cybercon_gpc=1; Path=/; Max-Age=86400; SameSite=Lax${secure}`,
+    );
+  }
   headers.set('vary', mergeVary(headers.get('vary'), 'Accept'));
   if (!headers.has('link')) {
     headers.set('link', agentLinkHeader);
@@ -69,8 +76,8 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
         "img-src 'self' data: blob: https:",
         "font-src 'self' data:",
         "style-src 'self' 'unsafe-inline'",
-        "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://assets.apollo.io https://cdnjs.cloudflare.com",
-        "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://challenges.cloudflare.com https://api.web3forms.com https://*.apollo.io https://generativelanguage.googleapis.com",
+        "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://assets.apollo.io https://d-code.liadm.com https://cdnjs.cloudflare.com",
+        "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://challenges.cloudflare.com https://api.web3forms.com https://*.apollo.io https://aplo-evnt.com https://generativelanguage.googleapis.com",
         "frame-src 'self' https://challenges.cloudflare.com https://calendly.com https://*.calendly.com",
         "media-src 'self' blob:",
         "worker-src 'self' blob:",

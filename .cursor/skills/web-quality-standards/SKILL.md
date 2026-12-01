@@ -156,16 +156,20 @@ Homepage hero (`src/components/Hero.astro`) is the LCP surface:
 
 ## Cookie consent / ePrivacy (prior consent)
 
-Non-essential cookies and trackers must not run until the visitor opts in (ePrivacy / GDPR).
+Non-essential cookies and trackers must not run until the visitor opts in (ePrivacy / GDPR). Analytics and marketing are separate.
 
-- Banner: `src/components/CookieBanner.astro` — visible on first visit; **Accept analytics** / **Reject non-essential**; footer **Cookie settings** reopens it.
-- Preference: first-party cookie `cybercon_consent` + `localStorage` `cybercon-consent-v1` (`accept` \| `decline`). Keys in `src/lib/consent.ts`.
-- Google Consent Mode v2 defaults to denied in `BaseLayout` `<head>` before any tags; `Analytics.astro` loads gtag.js only after `accept`.
-- Apollo.io website tracker (`ApolloTracker.astro`) loads the same way — only after `cybercon:consent` with `value: 'accept'`. Do not paste Apollo’s install snippet raw into `<head>`; it must stay consent-gated.
-- Do not add marketing/analytics scripts that fire before `cybercon:consent` with `value: 'accept'`.
-- If using Cloudflare Zaraz tools: enable Zaraz Consent Management in the dashboard, assign tools to an Analytics purpose, and keep the site banner as UI (it syncs via `zaraz.consent.setAll`). Unassigned Zaraz tools skip consent — always assign them.
-- Policy copy: `src/data/privacy.ts` must stay aligned with the banner behavior (include Apollo when the tracker ships).
-- When fixing a new Cookiebot / GDPR / ePrivacy audit finding, update this section in the same PR.
+- Banner: `src/components/CookieBanner.astro`. First layer: **Accept all** and **Reject non-essential** at equal size, weight, and contrast, plus **Preferences**. Both optional toggles start off. Strictly necessary is always on. Footer **Cookie settings** reopens preferences.
+- Closing the banner, Escape on a first visit, and scrolling do **not** record consent. Escape on a later reopen only closes the dialog.
+- Preference: cookie `cybercon_consent` + `localStorage` `cybercon-consent-v2` (JSON: analytics, marketing, source, ts, version 2). 12-month expiry. Keys in `src/lib/consent.ts`. Runtime is `ConsentRuntime.astro` (before any tag).
+- Legacy `cybercon-consent-v1` = `accept` migrates to analytics on / marketing off and the banner is shown again. `decline` migrates to both off. Do not treat v1 as a final choice for the new categories.
+- Google Consent Mode v2 defaults to denied. Analytics consent grants `analytics_storage` only. Marketing consent grants `ad_storage`, `ad_user_data`, and `ad_personalization`. `Analytics.astro` loads gtag.js only after analytics is on. `ApolloTracker.astro` loads only after marketing is on. Withdrawing deletes `_ga`, `_ga_*`, attribution storage, and Apollo local storage (`apolloAnonId`, `liveIntentData`, `*_eventQueue`, `*_canTrack`).
+- Global Privacy Control (`navigator.globalPrivacyControl` or `Sec-GPC: 1` → cookie `cybercon_gpc`) rejects both categories with no click and shows “Privacy signal honored” instead of the banner. A stored version-2 banner choice still wins. Publish `public/.well-known/gpc.json`.
+- Consent events go to `POST /api/consent/` (hashed random visitor id, choices, version, source `banner` or `gpc`). No IP, name, or email. D1 binding `CONSENT_DB`. Do not deploy until the real database id replaces the placeholder in `wrangler.jsonc`.
+- Chat (`ChatWidget.astro`): no transcript, identifier, or third-party request before the widget opens. Show the AI notice and require Start chat before the first message. Do not write `cybercon_chat_agent` / `cybercon_chat_locale` before open.
+- Do not add marketing/analytics scripts that fire before `cybercon:consent` grants that category.
+- If using Cloudflare Zaraz tools: assign each tool to an analytics or marketing purpose. The runtime calls `zaraz.consent.set` when purpose names match; otherwise `setAll` only when both categories are on. Unassigned Zaraz tools skip consent — always assign them. No Zaraz loader is embedded in this repo.
+- Policy copy: `src/data/privacy.ts` must stay aligned with the banner, chat, and GPC behavior.
+- When fixing a new Cookiebot / GDPR / ePrivacy / GPC audit finding, update this section in the same PR.
 
 ## Commercial trust & positioning non-negotiables
 
@@ -215,7 +219,7 @@ These came out of the commercial-readiness overhaul (fake-success forms, thin lo
 - [ ] ES blog index title is localized (not identical to EN `Blog | Cybercon Solutions`)
 - [ ] Web design pricing page keeps `OfferCatalog` JSON-LD aligned with visible tiers
 - [ ] Zaraz `s.js` still has a browser Cache-Control (dashboard rule or `cf:zaraz-cache`)
-- [ ] Non-essential analytics/trackers still gated behind prior consent (banner + Consent Mode defaults denied)
+- [ ] Analytics and marketing stay off until opted in; Apollo is marketing-only; Consent Mode defaults denied; GPC rejects both unless a version-2 choice exists; consent log stores no IP
 - [ ] Lead-capture routes (`/api/assessment`, `/api/contact`) still refuse silent success (503) with no configured sink outside `astro dev`
 - [ ] Founder-career case studies still marked `storyAttribution: 'founder-leadership'` and do not claim Cybercon customer delivery
 - [ ] Homepage Latest insights (`LatestPosts`) stays after Evidence, omits dates/drafts/future/case studies, and hides when the locale has no insight posts
@@ -247,7 +251,7 @@ These came out of the commercial-readiness overhaul (fake-success forms, thin lo
 | Zaraz browser cache | `scripts/ensure-zaraz-cache-header.mjs`, deploy.yml |
 | Zone cache purge | `scripts/purge-cloudflare-cache.mjs`, deploy.yml, `purge-cache.yml` |
 | Retired URL 301s | `public/_redirects`, `scripts/check-canonical-redirects.mjs` |
-| Cookie consent / ePrivacy | `CookieBanner.astro`, `Analytics.astro`, `ApolloTracker.astro`, `BaseLayout.astro`, `src/lib/consent.ts`, `src/data/privacy.ts` |
+| Cookie consent / ePrivacy | `CookieBanner.astro`, `ConsentRuntime.astro`, `Analytics.astro`, `ApolloTracker.astro`, `src/lib/consent.ts`, `src/pages/api/consent.ts`, `public/.well-known/gpc.json`, `src/data/privacy.ts` |
 | Privacy SEO / sitemap | `PrivacyPage.astro`, `privacyPolicyJsonLd` in `src/lib/seo.ts`, `astro.config.mjs` sitemap serialize, `scripts/write-sitemap-txt.mjs`, `public/sitemap.txt`, `public/robots.txt`, `public/_headers`, `public/_redirects`, `wrangler.jsonc` `html_handling` |
 | Lead delivery fail-closed | `src/lib/lead-delivery.ts`, `src/pages/api/assessment.ts`, `src/pages/api/contact.ts`, `src/lib/form-rate-limit.ts` |
 | Local landing pages | `src/data/local-pages.ts`, `src/components/LocalManagedItPage.astro`, `src/pages/services/managed-it/{cooper-city,davie,broward-county}/`, ES mirrors under `src/pages/es/services/managed-it/` |

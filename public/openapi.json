@@ -152,6 +152,36 @@
           "503": { "description": "HIBP_API_KEY not configured" }
         }
       }
+    },
+    "/api/consent": {
+      "post": {
+        "summary": "Record a cookie-consent event",
+        "description": "Stores a hashed random visitor id, timestamp, analytics and marketing choices, config version, and source (banner or gpc). Does not accept or store an IP address, name, or email.",
+        "operationId": "postConsent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["visitorId", "analytics", "marketing", "version", "source"],
+                "properties": {
+                  "visitorId": { "type": "string", "format": "uuid" },
+                  "analytics": { "type": "boolean" },
+                  "marketing": { "type": "boolean" },
+                  "version": { "type": "integer", "minimum": 2 },
+                  "source": { "type": "string", "enum": ["banner", "gpc"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Event stored. Body includes ok and the event id." },
+          "400": { "description": "Invalid consent event" },
+          "503": { "description": "Consent database is not configured or the write failed" }
+        }
+      }
     }
   }
 }

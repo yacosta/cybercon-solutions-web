@@ -12,6 +12,7 @@ interface Props {
 const { locale, t, variant = 'page' } = Astro.props;
 const siteKey = turnstileSiteKey();
 const assessmentHref = localePath(locale, '/assessment/');
+const privacyHref = localePath(locale, '/privacy/');
 const phoneHref = `tel:${site.phone.replace(/\+/g, '')}`;
 const copy = t.breachCheck;
 const TitleTag = variant === 'page' ? 'h1' : 'h2';
@@ -58,7 +59,10 @@ const TitleTag = variant === 'page' ? 'h1' : 'h2';
               <p class="form-error" data-bc-error hidden role="alert" aria-live="assertive"></p>
 
               <button type="submit" class="btn btn-primary" data-bc-submit>{copy.submit}</button>
-              <p class="disclosure">{copy.disclosure}</p>
+              <p class="disclosure">
+                {copy.disclosure}{' '}
+                <a href={privacyHref}>{copy.privacyLink}</a>.
+              </p>
               <button type="button" class="text-link" data-bc-sample>{copy.sampleLink}</button>
             </form>
           </div>

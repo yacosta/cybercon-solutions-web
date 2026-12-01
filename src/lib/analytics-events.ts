@@ -1,8 +1,9 @@
 /**
  * First-party attribution + conversion helpers (consent-aware).
- * Analytics events fire only when gtag is present (after cookie accept).
+ * The landing snapshot is written only after analytics consent.
+ * gtag events fire only when gtag is present (after that same consent).
  */
-export const ATTRIBUTION_STORAGE_KEY = 'cybercon-attribution-v1';
+export { ATTRIBUTION_STORAGE_KEY } from './consent';
 
 export type AttributionSnapshot = {
   firstLanding?: string;
