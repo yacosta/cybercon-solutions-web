@@ -179,6 +179,8 @@
         "responses": {
           "200": { "description": "Event stored. Body includes ok and the event id." },
           "400": { "description": "Invalid consent event" },
+          "403": { "description": "Cross-site request" },
+          "429": { "description": "Daily IP, visitor, or global consent-log cap" },
           "503": { "description": "Consent database is not configured or the write failed" }
         }
       }

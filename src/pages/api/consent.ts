@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { checkConsentRateLimits, incrementConsentRateLimits } from '../../lib/consent-rate-limit';
 
 export const prerender = false;
 
@@ -14,6 +15,9 @@ type ConsentStatement = {
 type ConsentDb = {
   prepare(query: string): ConsentStatement;
 };
+
+let schemaReady = false;
+let purgedOn = '';
 
 const SCHEMA = `CREATE TABLE IF NOT EXISTS consent_events (
   id TEXT PRIMARY KEY,
@@ -45,11 +49,24 @@ function json(body: Record<string, unknown>, status: number): Response {
   });
 }
 
+/** Rejects cross-site posts. A missing Origin is allowed; same-host Origin is required when present. */
+function sameOrigin(request: Request): boolean {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Records a consent event. The stored row has a hashed random visitor id,
  * timestamp, category choices, config version, and source. No IP, name, or email.
+ * The caller IP is used only as a Cache API rate-limit key and is not stored.
  */
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, clientAddress }) => {
   let body: {
     visitorId?: unknown;
     analytics?: unknown;
@@ -76,6 +93,9 @@ export const POST: APIRoute = async ({ request }) => {
   if (typeof body.analytics !== 'boolean' || typeof body.marketing !== 'boolean') {
     return json({ ok: false, error: 'Invalid consent event' }, 400);
   }
+  if (!sameOrigin(request)) {
+    return json({ ok: false, error: 'Cross-site consent events are not accepted' }, 403);
+  }
 
   const db = consentDb();
   if (!db) {
@@ -83,12 +103,21 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const visitorHash = await sha256Hex(visitorId);
+  const rate = await checkConsentRateLimits(clientAddress || 'unknown', visitorHash);
+  if (!rate.allowed) {
+    return json({ ok: false, error: 'Too many consent events' }, 429);
+  }
+
   const id = crypto.randomUUID();
   const recordedAt = new Date().toISOString();
   const cutoff = new Date(Date.now() - MAX_AGE_MS).toISOString();
+  const day = recordedAt.slice(0, 10);
 
   try {
-    await db.prepare(SCHEMA).run();
+    if (!schemaReady) {
+      await db.prepare(SCHEMA).run();
+      schemaReady = true;
+    }
     await db
       .prepare(
         `INSERT INTO consent_events
@@ -97,11 +126,20 @@ export const POST: APIRoute = async ({ request }) => {
       )
       .bind(id, visitorHash, recordedAt, body.analytics ? 1 : 0, body.marketing ? 1 : 0, version, source)
       .run();
-    await db.prepare(`DELETE FROM consent_events WHERE recorded_at < ?`).bind(cutoff).run();
   } catch (err) {
     console.error('[consent-log] write failed', err instanceof Error ? err.message : 'unknown');
     return json({ ok: false, error: 'Consent log is unavailable' }, 503);
   }
 
+  if (purgedOn !== day) {
+    try {
+      await db.prepare(`DELETE FROM consent_events WHERE recorded_at < ?`).bind(cutoff).run();
+      purgedOn = day;
+    } catch (err) {
+      console.error('[consent-log] retention failed', err instanceof Error ? err.message : 'unknown');
+    }
+  }
+
+  await incrementConsentRateLimits(clientAddress || 'unknown', visitorHash);
   return json({ ok: true, id }, 200);
 };
