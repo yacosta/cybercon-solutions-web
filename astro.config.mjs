@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { gpcStaticCookiePlugin } from './scripts/vite-gpc-cookie.mjs';
 
 const SITE = 'https://cybercon-solutions.com';
 
@@ -126,6 +127,6 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), gpcStaticCookiePlugin()],
   },
 });
