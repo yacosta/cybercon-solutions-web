@@ -1,12 +1,11 @@
 ---
 /**
- * Apollo.io website tracker — company identification (global) and person-level
- * (U.S. only when enabled in Apollo). Loads only after cybercon-consent-v1 === "accept".
+ * Apollo.io website tracker — company identification (global) and, when
+ * Apollo's can_track endpoint allows it, LiveIntent person matching.
+ * Loads only after the marketing category is on. Not tied to analytics.
  *
  * App ID is public (client-side). Override with PUBLIC_APOLLO_APP_ID; set to "off" to disable.
  */
-import { CONSENT_STORAGE_KEY } from '../lib/consent';
-
 const DEFAULT_APOLLO_APP_ID = '6a6e50678e136000204b9146';
 const envAppId = (import.meta.env.PUBLIC_APOLLO_APP_ID as string | undefined)?.trim();
 const disabled = envAppId === 'off' || envAppId === 'false' || envAppId === '0';
@@ -14,12 +13,13 @@ const apolloAppId = disabled ? '' : envAppId || DEFAULT_APOLLO_APP_ID;
 ---
 
 {apolloAppId && (
-  <script define:vars={{ apolloAppId, STORAGE_KEY: CONSENT_STORAGE_KEY }} is:inline>
+  <script define:vars={{ apolloAppId }} is:inline>
     (function () {
       var loaded = false;
 
       function loadApollo() {
         if (loaded || !apolloAppId) return;
+        if (!window.cyberconConsent || !window.cyberconConsent.allows('marketing')) return;
         loaded = true;
         var n = Math.random().toString(36).substring(7);
         var o = document.createElement('script');
@@ -34,16 +34,9 @@ const apolloAppId = disabled ? '' : envAppId || DEFAULT_APOLLO_APP_ID;
         document.head.appendChild(o);
       }
 
-      function maybeLoad(value) {
-        if (value === 'accept') loadApollo();
-      }
-
-      try {
-        maybeLoad(localStorage.getItem(STORAGE_KEY));
-      } catch (e) {}
-
-      window.addEventListener('cybercon:consent', function (e) {
-        maybeLoad(e.detail && e.detail.value);
+      loadApollo();
+      window.addEventListener('cybercon:consent', function (event) {
+        if (event.detail && event.detail.marketing) loadApollo();
       });
     })();
   </script>

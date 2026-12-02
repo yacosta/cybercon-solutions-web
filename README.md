@@ -16,8 +16,8 @@ Production should serve this Astro Worker (`cybercon-solutions-web`), not the ol
 - Free lite website check on Web Design & Development (`/services/web-design-development/#site-check`, short URL `/site-check/` redirects) → `/api/site-check` — surface teaser (live fetch, BuiltWith, Gemini/OpenAI/Anthropic or heuristic) that surfaces one finding and CTAs to call / book a deeper assessment; Attio lead capture
 - Free lite breach check on Cybersecurity (`/services/cybersecurity/#breach-check`, short URL `/breach-check/` redirects) → `/api/breach-check` — Have I Been Pwned email exposure snapshot + assessment CTA; Attio lead capture
 - Lead-assist chat widget sitewide → `/api/chat` — rotating AI guides (**Sophia**, **Luci**, **Gabriella**, **Angel**) with headshots; in-widget language toggle; allowlisted Cybercon knowledge (Gemini/OpenAI/Anthropic or FAQ fallback); CTA chips to assessment / site check / contact; optional Attio lead when a work email appears
-- Privacy & Cookie Policy (`/privacy/`, `/es/privacy/`) + consent banner with prior opt-in for non-essential cookies (`cybercon_consent` / `cybercon-consent-v1`)
-- Analytics gated behind consent (`PUBLIC_GA_MEASUREMENT_ID`, Apollo.io website tracker) with Google Consent Mode v2 defaults denied
+- Privacy & Cookie Policy (`/privacy/`, `/es/privacy/`) + consent banner with separate analytics and marketing opt-in (`cybercon_consent` / `cybercon-consent-v2`)
+- Google Analytics loads only after analytics consent; Apollo.io loads only after marketing consent. Consent Mode v2 defaults to denied. Global Privacy Control rejects both unless the visitor already chose.
 - SEO: meta, OG/Twitter, JSON-LD, sitemap, hreflang
 - ADA: skip link, landmarks, labels, focus styles, reduced-motion hero fallback
 - Agent-ready (isitagentready.com): `robots.txt` + Content Signals + AI bot rules, `llms.txt`, plain-text `sitemap.txt` (one URL per line, `text/plain`), static Markdown twins at `/md/<path>.md` (linked via `rel="alternate" type="text/markdown"`; `Accept: text/markdown` only reaches dynamic routes, since prerendered pages are served before the Worker), Link headers, API catalog, auth.md, MCP server card, Agent Skills, WebMCP tools, Web Bot Auth JWKS
@@ -26,20 +26,22 @@ Production should serve this Astro Worker (`cybercon-solutions-web`), not the ol
 
 ### Cookie consent & ePrivacy (prior consent)
 
-Non-essential cookies and trackers (Google Analytics; Apollo.io website tracker; optional Zaraz tools) must not run until the visitor accepts them in the banner. Rejecting non-essential cookies leaves only strictly necessary ones (consent preference, Turnstile on forms, client-area session).
+Non-essential cookies and trackers must not run until the visitor opts in. Analytics (Google Analytics) and marketing (Apollo.io) are separate switches, both off until allowed. Rejecting non-essential cookies leaves only strictly necessary ones (consent preference, Turnstile on forms, client-area session, chat session after the widget is opened).
 
 | Piece | Behavior |
 |-------|----------|
-| Banner | Visible on first visit; Accept analytics / Reject non-essential; reopen via footer **Cookie settings** |
-| Storage | First-party cookie `cybercon_consent` + `localStorage` key `cybercon-consent-v1` (`accept` \| `decline`) |
-| Google Consent Mode | Defaults `analytics_storage` / ads to `denied` in `<head>`; gtag.js loads only after accept |
-| Zaraz | If Zaraz Consent Management is enabled in the dashboard, the banner syncs via `zaraz.consent.setAll()` |
+| Banner | First visit: Accept all and Reject non-essential (equal buttons) plus Preferences. Both toggles start off. Footer **Cookie settings** reopens preferences. Closing or scrolling is not consent. |
+| Storage | Cookie `cybercon_consent` + `localStorage` `cybercon-consent-v2` for 12 months. Legacy `cybercon-consent-v1` = `accept` migrates to analytics only and the banner shows again. |
+| Google Consent Mode | Defaults denied. Analytics grants `analytics_storage`. Marketing grants `ad_storage`, `ad_user_data`, and `ad_personalization`. |
+| Global Privacy Control | `navigator.globalPrivacyControl` or `Sec-GPC: 1` rejects both categories and shows “Privacy signal honored”. A saved version-2 choice wins. `/.well-known/gpc.json` advertises support. |
+| Consent log | `POST /api/consent/` stores a hashed random visitor id, choices, version, and source (`banner` or `gpc`) in D1 database `cybercon-consent-log` (`CONSENT_DB`, id in `wrangler.jsonc`). No IP, name, or email. Same-origin only. Soft daily caps (`CONSENT_IP_DAILY_LIMIT` 40, `CONSENT_VISITOR_DAILY_LIMIT` 12, `CONSENT_GLOBAL_DAILY_LIMIT` 5000) use the Cache API; the IP is a cache key and is not stored. |
+| Zaraz | If Zaraz consent purposes exist, the runtime sets each purpose from its name. Otherwise `setAll` runs only when both categories are on. |
 
 **Cloudflare Zaraz Consent Management (dashboard):** when you load tools through Zaraz, enable CMP so tools wait for consent:
 
 1. Cloudflare dashboard → **Zaraz** → **Consent** for zone `cybercon-solutions.com`
 2. Turn on **Enable Consent Management**
-3. Add a purpose (e.g. “Analytics”) and assign GA / other non-essential tools to it
+3. Add purposes for Analytics and Marketing. Assign Google Analytics to Analytics and Apollo (or any visitor-identification tool) to Marketing. The site sets a purpose when its name matches analytics vs marketing/advertising; otherwise Zaraz tools stay off unless both categories are on.
 4. Prefer **hiding Zaraz’s default modal** (or leave it off) — this site’s banner is the UI; it calls the Zaraz Consent API when present
 5. Re-check purpose assignment whenever you add a new Zaraz tool (unassigned tools skip consent by default)
 
@@ -160,8 +162,8 @@ Set these on the **Worker** `cybercon-solutions-web` (not GitHub Actions secrets
 | `WEB3FORMS_ACCESS_KEY` | Optional | Email alert for assessment submissions (backup; Attio is primary) |
 | `ATTIO_API_KEY` | **Required for CRM** | Upserts form submitters to Attio as People/Companies (prospects) |
 | `ATTIO_PROSPECTS_LIST_ID` | Optional | Attio People list ID/slug to add each prospect into |
-| `PUBLIC_GA_MEASUREMENT_ID` | Optional | GA4 ID; loads only after Accept analytics |
-| `PUBLIC_APOLLO_APP_ID` | Optional | Apollo.io website tracker app ID; defaults on; set `off` to disable; loads only after Accept analytics |
+| `PUBLIC_GA_MEASUREMENT_ID` | Optional | GA4 ID; loads only after analytics consent |
+| `PUBLIC_APOLLO_APP_ID` | Optional | Apollo.io website tracker app ID; defaults on; set `off` to disable; loads only after marketing consent |
 | `AUTH0_DOMAIN` | For client area | e.g. `your-tenant.auth0.com` |
 | `AUTH0_CLIENT_ID` | For client area | |
 | `AUTH0_CLIENT_SECRET` | For client area | Secret |
@@ -269,7 +271,7 @@ Expect passes for content-site checks:
 
 ## Privacy & cookies
 
-- Banner: accept / decline analytics; `localStorage.cybercon-consent-v1`
+- Banner: Accept all / Reject non-essential / Preferences; `localStorage.cybercon-consent-v2`
 - Footer **Cookie settings** reopens the dialog
 - Policy pages mirror live-site legal content (Auth0, Turnstile, Workers hosting)
 

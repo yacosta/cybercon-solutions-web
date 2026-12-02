@@ -82,6 +82,7 @@ export type AiSecurityPageCopy = {
     companyPlaceholder: LocaleCopy;
     submit: LocaleCopy;
     disclosure: LocaleCopy;
+    privacy: LocaleCopy;
     thanksTitle: LocaleCopy;
     thanksBody: LocaleCopy;
     restart: LocaleCopy;
@@ -531,8 +532,12 @@ export const aiSecurityPage: AiSecurityPageCopy = {
       es: 'Enviar mi resultado a Cybercon',
     },
     disclosure: {
-      en: 'We use this only to follow up on your AI security readiness check. We reply within one business day.',
-      es: 'Lo usamos solo para dar seguimiento a tu revisión de preparación en seguridad de IA. Respondemos en un día hábil.',
+      en: 'We store your name, company, email, and readiness result in Attio to follow up on this check.',
+      es: 'Guardamos tu nombre, empresa, correo y el resultado de preparación en Attio para dar seguimiento a esta revisión.',
+    },
+    privacy: {
+      en: 'Privacy & Cookie Policy',
+      es: 'Política de privacidad y cookies',
     },
     thanksTitle: {
       en: 'Thanks — we have your readiness snapshot.',

@@ -1,0 +1,399 @@
+---
+/**
+ * Runs before analytics or marketing tags.
+ * Defaults stay denied. A stored version-2 choice, a legacy "accept"
+ * (analytics only), or Global Privacy Control updates Consent Mode here.
+ */
+import {
+  ATTRIBUTION_STORAGE_KEY,
+  CONSENT_COOKIE_NAME,
+  CONSENT_LEGACY_STORAGE_KEY,
+  CONSENT_MAX_AGE_SEC,
+  CONSENT_STORAGE_KEY,
+  CONSENT_VERSION,
+  CONSENT_VISITOR_STORAGE_KEY,
+  GPC_COOKIE_NAME,
+} from '../lib/consent';
+---
+
+<script
+  is:inline
+  define:vars={{
+    STORAGE_KEY: CONSENT_STORAGE_KEY,
+    LEGACY_KEY: CONSENT_LEGACY_STORAGE_KEY,
+    COOKIE_NAME: CONSENT_COOKIE_NAME,
+    GPC_COOKIE: GPC_COOKIE_NAME,
+    VISITOR_KEY: CONSENT_VISITOR_STORAGE_KEY,
+    ATTRIBUTION_KEY: ATTRIBUTION_STORAGE_KEY,
+    MAX_AGE: CONSENT_MAX_AGE_SEC,
+    VERSION: CONSENT_VERSION,
+  }}
+>
+  (function () {
+    var current = {
+      v: VERSION,
+      analytics: false,
+      marketing: false,
+      source: 'unset',
+      ts: 0,
+      explicit: false,
+    };
+
+    window.dataLayer = window.dataLayer || [];
+    function gtag() {
+      dataLayer.push(arguments);
+    }
+    window.gtag = window.gtag || gtag;
+    gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'denied',
+      functionality_storage: 'granted',
+      personalization_storage: 'denied',
+      security_storage: 'granted',
+      wait_for_update: 500,
+    });
+
+    function parseStored(raw) {
+      if (!raw) return null;
+      try {
+        var data = JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+      if (!data || data.v !== VERSION) return null;
+      if (data.source !== 'banner' && data.source !== 'gpc' && data.source !== 'migrated') return null;
+      if (typeof data.ts !== 'number' || !isFinite(data.ts)) return null;
+      if (Date.now() - data.ts > MAX_AGE * 1000) return null;
+      return {
+        v: VERSION,
+        analytics: data.analytics === true,
+        marketing: data.marketing === true,
+        source: data.source,
+        ts: data.ts,
+        explicit: data.source === 'banner',
+      };
+    }
+
+    function readCookieValue() {
+      var match = document.cookie.match(new RegExp('(?:^|;\\s*)' + COOKIE_NAME + '=([^;]*)'));
+      if (!match) return null;
+      try {
+        return decodeURIComponent(match[1]);
+      } catch (e) {
+        return match[1];
+      }
+    }
+
+    function readStored() {
+      try {
+        var fromStorage = parseStored(localStorage.getItem(STORAGE_KEY));
+        if (fromStorage) return fromStorage;
+      } catch (e) {}
+      return parseStored(readCookieValue());
+    }
+
+    function legacyValue() {
+      try {
+        var stored = localStorage.getItem(LEGACY_KEY);
+        if (stored === 'accept' || stored === 'decline') return stored;
+      } catch (e) {}
+      var raw = readCookieValue();
+      if (raw === 'accept' || raw === 'decline') return raw;
+      return null;
+    }
+
+    function gpcOn() {
+      if (navigator.globalPrivacyControl === true) return true;
+      if (navigator.globalPrivacyControl === false) return false;
+      return new RegExp('(?:^|;\\s*)' + GPC_COOKIE + '=1(?:;|$)').test(document.cookie);
+    }
+
+    function writeCookie(state) {
+      var payload = encodeURIComponent(
+        JSON.stringify({
+          v: VERSION,
+          analytics: state.analytics === true,
+          marketing: state.marketing === true,
+          source: state.source,
+          ts: state.ts,
+        }),
+      );
+      document.cookie =
+        COOKIE_NAME + '=' + payload + '; Max-Age=' + MAX_AGE + '; Path=/; SameSite=Lax';
+    }
+
+    function persist(state) {
+      var record = {
+        v: VERSION,
+        analytics: state.analytics === true,
+        marketing: state.marketing === true,
+        source: state.source,
+        ts: state.ts,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+      } catch (e) {}
+      writeCookie(record);
+    }
+
+    function expireCookie(name) {
+      var host = location.hostname;
+      var domains = [''];
+      if (host && host !== 'localhost') {
+        domains.push(host);
+        domains.push('.' + host);
+        var parts = host.split('.');
+        if (parts.length > 2) domains.push('.' + parts.slice(-2).join('.'));
+      }
+      for (var i = 0; i < domains.length; i++) {
+        var line = name + '=; Max-Age=0; Path=/; SameSite=Lax';
+        if (domains[i]) line += '; Domain=' + domains[i];
+        document.cookie = line;
+      }
+    }
+
+    function clearAnalyticsStorage() {
+      var parts = document.cookie.split(';');
+      for (var i = 0; i < parts.length; i++) {
+        var name = parts[i].split('=')[0].replace(/^\s+/, '');
+        if (name === '_ga' || name.indexOf('_ga_') === 0) expireCookie(name);
+      }
+      try {
+        localStorage.removeItem(ATTRIBUTION_KEY);
+      } catch (e) {}
+    }
+
+    function clearMarketingStorage() {
+      try {
+        var drop = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (!key) continue;
+          if (
+            key === 'apolloAnonId' ||
+            key === 'liveIntentData' ||
+            /_eventQueue$/.test(key) ||
+            /_canTrack$/.test(key)
+          ) {
+            drop.push(key);
+          }
+        }
+        for (var j = 0; j < drop.length; j++) localStorage.removeItem(drop[j]);
+      } catch (e) {}
+    }
+
+    function applySignals(state) {
+      document.documentElement.dataset.analytics = state.analytics ? 'granted' : 'denied';
+      document.documentElement.dataset.marketing = state.marketing ? 'granted' : 'denied';
+      if (state.explicit) {
+        document.documentElement.dataset.consent = 'set';
+        delete document.documentElement.dataset.gpc;
+        delete document.documentElement.dataset.migrated;
+      } else if (state.source === 'gpc') {
+        document.documentElement.dataset.gpc = '1';
+        delete document.documentElement.dataset.consent;
+        delete document.documentElement.dataset.migrated;
+      } else if (state.source === 'migrated') {
+        document.documentElement.dataset.migrated = state.analytics ? 'analytics' : 'decline';
+        delete document.documentElement.dataset.consent;
+        delete document.documentElement.dataset.gpc;
+      }
+      gtag('consent', 'update', {
+        analytics_storage: state.analytics ? 'granted' : 'denied',
+        ad_storage: state.marketing ? 'granted' : 'denied',
+        ad_user_data: state.marketing ? 'granted' : 'denied',
+        ad_personalization: state.marketing ? 'granted' : 'denied',
+      });
+      if (!state.analytics) clearAnalyticsStorage();
+      if (!state.marketing) clearMarketingStorage();
+      syncZaraz(state);
+    }
+
+    function syncZaraz(state) {
+      function apply() {
+        var consent = window.zaraz && window.zaraz.consent;
+        if (!consent || !consent.APIReady) return false;
+        try {
+          var purposes = consent.purposes;
+          var mapped = false;
+          if (purposes && typeof consent.set === 'function') {
+            var ids = Object.keys(purposes);
+            for (var i = 0; i < ids.length; i++) {
+              var purpose = purposes[ids[i]];
+              var name = String((purpose && (purpose.name || purpose.id)) || ids[i]).toLowerCase();
+              var grant = /market|advert|apollo|identif/.test(name) ? state.marketing : state.analytics;
+              consent.set(ids[i], !!grant);
+              mapped = true;
+            }
+          }
+          if (!mapped && typeof consent.setAll === 'function') {
+            consent.setAll(!!(state.analytics && state.marketing));
+          }
+          if (
+            state.analytics &&
+            state.marketing &&
+            typeof consent.sendQueuedEvents === 'function'
+          ) {
+            consent.sendQueuedEvents();
+          }
+          consent.modal = false;
+        } catch (e) {}
+        return true;
+      }
+      if (!apply()) {
+        document.addEventListener('zarazConsentAPIReady', apply, { once: true });
+      }
+    }
+
+    function visitorId() {
+      try {
+        var existing = localStorage.getItem(VISITOR_KEY);
+        if (existing && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(existing)) {
+          return existing;
+        }
+      } catch (e) {}
+      var id =
+        window.crypto && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) {
+              var n = (Math.random() * 16) | 0;
+              return (ch === 'x' ? n : (n & 0x3) | 0x8).toString(16);
+            });
+      try {
+        localStorage.setItem(VISITOR_KEY, id);
+      } catch (e) {}
+      return id;
+    }
+
+    function logEvent(state) {
+      var source = state.source === 'gpc' ? 'gpc' : 'banner';
+      if (state.source !== 'gpc' && state.source !== 'banner') return;
+      try {
+        fetch('/api/consent/', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({
+            visitorId: visitorId(),
+            analytics: state.analytics === true,
+            marketing: state.marketing === true,
+            version: VERSION,
+            source: source,
+          }),
+        }).catch(function () {});
+      } catch (e) {}
+    }
+
+    function publish(state) {
+      current = state;
+      applySignals(state);
+      window.dispatchEvent(
+        new CustomEvent('cybercon:consent', {
+          detail: {
+            analytics: state.analytics === true,
+            marketing: state.marketing === true,
+            source: state.source,
+            explicit: state.explicit === true,
+          },
+        }),
+      );
+    }
+
+    function setChoice(choice, source) {
+      var previous = {
+        analytics: current.analytics === true,
+        marketing: current.marketing === true,
+      };
+      var next = {
+        v: VERSION,
+        analytics: choice.analytics === true,
+        marketing: choice.marketing === true,
+        source: source === 'gpc' ? 'gpc' : 'banner',
+        ts: Date.now(),
+        explicit: source !== 'gpc',
+      };
+      persist(next);
+      var withdrew =
+        (previous.analytics && !next.analytics) || (previous.marketing && !next.marketing);
+      publish(next);
+      logEvent(next);
+      if (withdrew) location.reload();
+    }
+
+    var stored = readStored();
+    var signal = gpcOn();
+    if (stored && stored.explicit) {
+      publish(stored);
+    } else if (signal) {
+      var already = stored && stored.source === 'gpc';
+      var gpcState = {
+        v: VERSION,
+        analytics: false,
+        marketing: false,
+        source: 'gpc',
+        ts: already ? stored.ts : Date.now(),
+        explicit: false,
+      };
+      if (!already) {
+        persist(gpcState);
+        publish(gpcState);
+        logEvent(gpcState);
+      } else {
+        publish(gpcState);
+      }
+    } else if (stored && stored.source === 'gpc') {
+      publish({
+        v: VERSION,
+        analytics: false,
+        marketing: false,
+        source: 'migrated',
+        ts: Date.now(),
+        explicit: false,
+      });
+    } else {
+      var legacy = legacyValue();
+      if (legacy === 'accept' || legacy === 'decline') {
+        publish({
+          v: VERSION,
+          analytics: legacy === 'accept',
+          marketing: false,
+          source: 'migrated',
+          ts: Date.now(),
+          explicit: false,
+        });
+      }
+    }
+
+    window.cyberconConsent = {
+      allows: function (category) {
+        return category === 'marketing' ? current.marketing === true : current.analytics === true;
+      },
+      get: function () {
+        return {
+          analytics: current.analytics === true,
+          marketing: current.marketing === true,
+          source: current.source,
+          explicit: current.explicit === true,
+        };
+      },
+      set: function (choice, source) {
+        setChoice(choice || {}, source || 'banner');
+      },
+    };
+  })();
+</script>
+
+<style is:inline>
+  html[data-consent='set'] #cookie-banner:not([data-open]),
+  html[data-gpc='1'] #cookie-banner:not([data-open]) {
+    display: none !important;
+  }
+  html[data-gpc='1'] #cookie-gpc {
+    display: block !important;
+  }
+  #cookie-banner[data-open] + #cookie-gpc {
+    display: none !important;
+  }
+</style>

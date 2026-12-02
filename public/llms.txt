@@ -80,7 +80,7 @@ Founder-leadership results: work Yezid Acosta led as an internal CIO/CISO before
 ## Optional
 
 - [Spanish assessment](https://cybercon-solutions.com/es/assessment/): Evaluación de TI gratuita
-- [Privacy Policy](https://cybercon-solutions.com/privacy/): Privacy and data practices
+- [Privacy Policy](https://cybercon-solutions.com/privacy/): Cookie categories (necessary, analytics, marketing), Global Privacy Control, on-site AI chat, and consent records. GPC signal file: https://cybercon-solutions.com/.well-known/gpc.json
 - [Accessibility Statement](https://cybercon-solutions.com/accessibility/): Accessibility approach and feedback
 - [Terms and Conditions](https://cybercon-solutions.com/terms/): Website terms of use
 - [Search](https://cybercon-solutions.com/search/): On-site Pagefind search

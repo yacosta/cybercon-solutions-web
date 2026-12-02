@@ -33,7 +33,12 @@ const STORAGE_KEY = ATTRIBUTION_STORAGE_KEY;
       } catch (e) {}
     }
 
+    function analyticsAllowed() {
+      return window.cyberconConsent && window.cyberconConsent.allows('analytics');
+    }
+
     function trackPage() {
+      if (!analyticsAllowed()) return;
       var params = readParams();
       var data = load();
       var path = window.location.pathname + window.location.search;
@@ -83,6 +88,14 @@ const STORAGE_KEY = ATTRIBUTION_STORAGE_KEY;
     };
 
     trackPage();
+    window.addEventListener('cybercon:consent', function () {
+      if (analyticsAllowed()) trackPage();
+      else {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      }
+    });
 
     document.addEventListener(
       'click',

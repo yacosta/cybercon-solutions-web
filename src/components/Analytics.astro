@@ -1,16 +1,15 @@
 ---
 /**
- * Loads Google Analytics (gtag) only after cybercon-consent-v1 === "accept".
- * Consent Mode defaults are denied in BaseLayout before any tags run.
+ * Loads Google Analytics (gtag.js) only after analytics consent.
+ * Consent Mode defaults are denied in ConsentRuntime before this script.
+ * Marketing signals stay denied unless the marketing category is on.
  * Set PUBLIC_GA_MEASUREMENT_ID in the Worker env to enable.
  */
-import { CONSENT_STORAGE_KEY } from '../lib/consent';
-
 const measurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
 ---
 
 {measurementId && (
-  <script define:vars={{ measurementId, STORAGE_KEY: CONSENT_STORAGE_KEY }} is:inline>
+  <script define:vars={{ measurementId }} is:inline>
     (function () {
       var loaded = false;
 
@@ -22,12 +21,13 @@ const measurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
           dataLayer.push(arguments);
         }
         window.gtag = window.gtag || gtag;
-        // Grant analytics only after prior consent; ads stay denied.
+        var marketing =
+          window.cyberconConsent && window.cyberconConsent.allows('marketing');
         window.gtag('consent', 'update', {
           analytics_storage: 'granted',
-          ad_storage: 'denied',
-          ad_user_data: 'denied',
-          ad_personalization: 'denied',
+          ad_storage: marketing ? 'granted' : 'denied',
+          ad_user_data: marketing ? 'granted' : 'denied',
+          ad_personalization: marketing ? 'granted' : 'denied',
         });
         window.gtag('js', new Date());
         window.gtag('config', measurementId, { anonymize_ip: true });
@@ -37,16 +37,13 @@ const measurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
         document.head.appendChild(s);
       }
 
-      function maybeLoad(value) {
-        if (value === 'accept') loadAnalytics();
+      function maybeLoad() {
+        if (window.cyberconConsent && window.cyberconConsent.allows('analytics')) loadAnalytics();
       }
 
-      try {
-        maybeLoad(localStorage.getItem(STORAGE_KEY));
-      } catch (e) {}
-
-      window.addEventListener('cybercon:consent', function (e) {
-        maybeLoad(e.detail && e.detail.value);
+      maybeLoad();
+      window.addEventListener('cybercon:consent', function (event) {
+        if (event.detail && event.detail.analytics) maybeLoad();
       });
     })();
   </script>

@@ -1,34 +1,18 @@
 ---
 /**
- * Cookie consent banner — ADA dialog, prior consent for non-essential tools.
- * Persists to localStorage + first-party cookie (cybercon_consent).
- * Gates analytics / Zaraz optional purposes until the visitor accepts.
+ * Cookie banner. Accept all and Reject non-essential are the same size,
+ * weight, and contrast. Preferences starts with both optional toggles off
+ * until a stored choice says otherwise. Closing or scrolling does not consent.
  */
-import {
-  CONSENT_COOKIE_NAME,
-  CONSENT_MAX_AGE_SEC,
-  CONSENT_STORAGE_KEY,
-} from '../lib/consent';
+import { getMessages, localePath } from '../i18n';
 
 interface Props {
   locale: 'en' | 'es';
-  title: string;
-  body: string;
-  acceptLabel: string;
-  declineLabel: string;
-  policyLabel: string;
-  policyHref?: string;
 }
 
-const {
-  locale,
-  title,
-  body,
-  acceptLabel,
-  declineLabel,
-  policyLabel,
-  policyHref = '/privacy/',
-} = Astro.props;
+const { locale } = Astro.props;
+const c = getMessages(locale).cookies;
+const policyHref = localePath(locale, '/privacy/');
 ---
 
 <div
@@ -38,118 +22,180 @@ const {
   aria-modal="true"
   aria-labelledby="cookie-title"
   aria-describedby="cookie-desc"
+  tabindex="-1"
   data-consent-banner
 >
-  <div class="cookie-copy">
-    <strong id="cookie-title">{title}</strong>
-    <p id="cookie-desc">
-      {body}
-      {' '}
-      <a href={policyHref} id="cookie-policy-link">{policyLabel}</a>.
-    </p>
+  <div data-cookie-layer="choice">
+    <div class="cookie-copy">
+      <strong id="cookie-title">{c.title}</strong>
+      <p id="cookie-desc">
+        {c.body}
+        {' '}
+        <a href={policyHref} id="cookie-policy-link">{c.policy}</a>.
+      </p>
+    </div>
+    <div class="cookie-choices">
+      <button type="button" class="cookie-choice" data-consent="accept" id="cookie-accept">
+        {c.accept}
+      </button>
+      <button type="button" class="cookie-choice" data-consent="decline" id="cookie-decline">
+        {c.decline}
+      </button>
+    </div>
+    <button type="button" class="cookie-text" data-cookie-preferences id="cookie-preferences">
+      {c.preferences}
+    </button>
   </div>
-  <div class="actions">
-    <button type="button" class="btn btn-primary" data-consent="accept" id="cookie-accept">
-      {acceptLabel}
-    </button>
-    <button type="button" class="btn btn-ghost" data-consent="decline" id="cookie-decline">
-      {declineLabel}
-    </button>
+
+  <div data-cookie-layer="preferences" hidden>
+    <div class="cookie-copy">
+      <strong id="cookie-pref-title">{c.preferencesTitle}</strong>
+      <p id="cookie-pref-desc">{c.preferencesIntro}</p>
+    </div>
+
+    <div class="cookie-pref">
+      <div>
+        <p class="cookie-pref-name" id="cookie-necessary-title">{c.necessaryTitle}</p>
+        <p class="cookie-pref-body" id="cookie-necessary-desc">{c.necessaryBody}</p>
+      </div>
+      <button
+        type="button"
+        class="cookie-switch is-on"
+        role="switch"
+        aria-checked="true"
+        aria-labelledby="cookie-necessary-title"
+        aria-describedby="cookie-necessary-desc"
+        disabled
+      >
+        <span class="cookie-switch-ui" aria-hidden="true"></span>
+        <span class="cookie-switch-text">{c.alwaysOn}</span>
+      </button>
+    </div>
+
+    <div class="cookie-pref">
+      <div>
+        <p class="cookie-pref-name" id="cookie-analytics-title">{c.analyticsTitle}</p>
+        <p class="cookie-pref-body" id="cookie-analytics-desc">{c.analyticsBody}</p>
+      </div>
+      <button
+        type="button"
+        class="cookie-switch"
+        id="cookie-analytics"
+        role="switch"
+        aria-checked="false"
+        aria-labelledby="cookie-analytics-title"
+        aria-describedby="cookie-analytics-desc"
+      >
+        <span class="cookie-switch-ui" aria-hidden="true"></span>
+        <span class="cookie-switch-text" data-on={c.on} data-off={c.off}>{c.off}</span>
+      </button>
+    </div>
+
+    <div class="cookie-pref">
+      <div>
+        <p class="cookie-pref-name" id="cookie-marketing-title">{c.marketingTitle}</p>
+        <p class="cookie-pref-body" id="cookie-marketing-desc">{c.marketingBody}</p>
+      </div>
+      <button
+        type="button"
+        class="cookie-switch"
+        id="cookie-marketing"
+        role="switch"
+        aria-checked="false"
+        aria-labelledby="cookie-marketing-title"
+        aria-describedby="cookie-marketing-desc"
+      >
+        <span class="cookie-switch-ui" aria-hidden="true"></span>
+        <span class="cookie-switch-text" data-on={c.on} data-off={c.off}>{c.off}</span>
+      </button>
+    </div>
+
+    <div class="cookie-choices">
+      <button type="button" class="cookie-choice" id="cookie-save">{c.save}</button>
+      <button type="button" class="cookie-choice" id="cookie-back">{c.back}</button>
+    </div>
   </div>
 </div>
 
-{/*
-  Synchronous: hide immediately when a choice already exists (avoids banner flash),
-  otherwise leave visible so prior consent is required before non-essential tools.
-*/}
-<script
-  is:inline
-  define:vars={{
-    STORAGE_KEY: CONSENT_STORAGE_KEY,
-    COOKIE_NAME: CONSENT_COOKIE_NAME,
-    MAX_AGE: CONSENT_MAX_AGE_SEC,
-  }}
->
+<div id="cookie-gpc" class="cookie-gpc" role="status">
+  <p>
+    <strong>{c.gpcTitle}</strong>
+    {c.gpcBody}
+  </p>
+</div>
+
+<script is:inline>
   (function () {
     var banner = document.getElementById('cookie-banner');
+    var gpcNote = document.getElementById('cookie-gpc');
+    var choiceLayer = banner && banner.querySelector('[data-cookie-layer="choice"]');
+    var prefLayer = banner && banner.querySelector('[data-cookie-layer="preferences"]');
     var acceptBtn = document.getElementById('cookie-accept');
     var declineBtn = document.getElementById('cookie-decline');
+    var prefBtn = document.getElementById('cookie-preferences');
+    var saveBtn = document.getElementById('cookie-save');
+    var backBtn = document.getElementById('cookie-back');
+    var analyticsBtn = document.getElementById('cookie-analytics');
+    var marketingBtn = document.getElementById('cookie-marketing');
+    var policyLink = document.getElementById('cookie-policy-link');
     var previousFocus = null;
+    var draft = { analytics: false, marketing: false };
 
-    function readCookieConsent() {
-      var match = document.cookie.match(
-        new RegExp('(?:^|;\\s*)' + COOKIE_NAME + '=(accept|decline)(?:;|$)')
-      );
-      return match ? match[1] : null;
+    function api() {
+      return window.cyberconConsent;
     }
 
-    function getConsent() {
-      try {
-        var stored = localStorage.getItem(STORAGE_KEY);
-        if (stored === 'accept' || stored === 'decline') return stored;
-      } catch (e) {}
-      return readCookieConsent();
+    function paintSwitch(button, on) {
+      if (!button) return;
+      button.setAttribute('aria-checked', on ? 'true' : 'false');
+      button.classList.toggle('is-on', on);
+      var text = button.querySelector('.cookie-switch-text');
+      if (text) text.textContent = on ? text.getAttribute('data-on') : text.getAttribute('data-off');
     }
 
-    function writeConsentCookie(value) {
-      document.cookie =
-        COOKIE_NAME +
-        '=' +
-        value +
-        '; Max-Age=' +
-        MAX_AGE +
-        '; Path=/; SameSite=Lax';
+    function readDraftFromState() {
+      var state = api() ? api().get() : { analytics: false, marketing: false };
+      draft.analytics = state.analytics === true;
+      draft.marketing = state.marketing === true;
+      paintSwitch(analyticsBtn, draft.analytics);
+      paintSwitch(marketingBtn, draft.marketing);
     }
 
-    function syncZaraz(value) {
-      function apply() {
-        var consent = window.zaraz && window.zaraz.consent;
-        if (!consent || !consent.APIReady) return false;
-        try {
-          if (typeof consent.setAll === 'function') {
-            consent.setAll(value === 'accept');
-          }
-          if (value === 'accept' && typeof consent.sendQueuedEvents === 'function') {
-            consent.sendQueuedEvents();
-          }
-          // Prefer our branded banner over Zaraz's default modal when both exist.
-          consent.modal = false;
-        } catch (e) {}
-        return true;
-      }
-      if (!apply()) {
-        document.addEventListener('zarazConsentAPIReady', apply, { once: true });
+    function showLayer(name) {
+      if (choiceLayer) choiceLayer.hidden = name !== 'choice';
+      if (prefLayer) prefLayer.hidden = name !== 'preferences';
+      if (banner) {
+        banner.setAttribute('data-layer', name);
+        banner.setAttribute('aria-labelledby', name === 'preferences' ? 'cookie-pref-title' : 'cookie-title');
+        banner.setAttribute('aria-describedby', name === 'preferences' ? 'cookie-pref-desc' : 'cookie-desc');
       }
     }
 
-    function updateGtagConsent(value) {
-      if (typeof window.gtag !== 'function') return;
-      window.gtag('consent', 'update', {
-        analytics_storage: value === 'accept' ? 'granted' : 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-      });
+    function focusables() {
+      if (!banner || banner.hidden) return [];
+      var layer = banner.getAttribute('data-layer') === 'preferences' ? prefLayer : choiceLayer;
+      if (!layer) return [];
+      return Array.prototype.slice
+        .call(layer.querySelectorAll('button:not(:disabled), a[href]'))
+        .filter(function (el) {
+          return !el.hidden && el.offsetParent !== null;
+        });
     }
 
-    function setConsent(value) {
-      try {
-        localStorage.setItem(STORAGE_KEY, value);
-      } catch (e) {}
-      writeConsentCookie(value);
-      document.documentElement.dataset.consent = value;
-      updateGtagConsent(value);
-      syncZaraz(value);
-      window.dispatchEvent(new CustomEvent('cybercon:consent', { detail: { value: value } }));
-    }
-
-    function showBanner() {
+    function showBanner(layer) {
       if (!banner) return;
       previousFocus = document.activeElement;
+      readDraftFromState();
+      showLayer(layer || 'choice');
       banner.hidden = false;
       banner.setAttribute('data-open', '');
-      requestAnimationFrame(function () {
-        if (acceptBtn) acceptBtn.focus({ preventScroll: true });
+      if (gpcNote) gpcNote.setAttribute('data-suppressed', '');
+      window.requestAnimationFrame(function () {
+        var list = focusables();
+        var target =
+          layer === 'preferences' ? analyticsBtn || saveBtn : acceptBtn;
+        if (target && list.indexOf(target) !== -1) target.focus({ preventScroll: true });
+        else if (list[0]) list[0].focus({ preventScroll: true });
       });
     }
 
@@ -157,57 +203,80 @@ const {
       if (!banner) return;
       banner.hidden = true;
       banner.removeAttribute('data-open');
+      if (gpcNote) gpcNote.removeAttribute('data-suppressed');
       if (previousFocus && previousFocus instanceof HTMLElement) {
         previousFocus.focus({ preventScroll: true });
       }
     }
 
-    function applyConsent(value) {
-      setConsent(value);
+    function choose(analytics, marketing) {
+      if (!api()) return;
+      api().set({ analytics: analytics, marketing: marketing }, 'banner');
       hideBanner();
     }
 
-    var existing = getConsent();
-    if (existing === 'accept' || existing === 'decline') {
-      // Returning visitor: restore preference without showing the banner.
-      document.documentElement.dataset.consent = existing;
-      writeConsentCookie(existing);
-      try {
-        localStorage.setItem(STORAGE_KEY, existing);
-      } catch (e) {}
-      updateGtagConsent(existing);
-      syncZaraz(existing);
+    readDraftFromState();
+    showLayer('choice');
+
+    var root = document.documentElement;
+    if (root.dataset.consent === 'set' || root.dataset.gpc === '1') {
       if (banner) banner.hidden = true;
-      if (existing === 'accept') {
-        window.dispatchEvent(
-          new CustomEvent('cybercon:consent', { detail: { value: 'accept' } })
-        );
-      }
     } else if (banner) {
-      // First visit: banner stays visible; non-essential tools must wait.
       banner.hidden = false;
+      window.requestAnimationFrame(function () {
+        banner.focus({ preventScroll: true });
+      });
     }
 
     if (banner) {
       banner.addEventListener('click', function (event) {
         var target = event.target;
-        if (!(target instanceof HTMLButtonElement)) return;
-        var value = target.getAttribute('data-consent');
-        if (value === 'accept' || value === 'decline') applyConsent(value);
+        if (!(target instanceof Element)) return;
+        var button = target.closest('button');
+        if (!button || !banner.contains(button)) return;
+        if (button === acceptBtn) choose(true, true);
+        else if (button === declineBtn) choose(false, false);
+        else if (button === prefBtn) {
+          readDraftFromState();
+          showLayer('preferences');
+          if (analyticsBtn) analyticsBtn.focus();
+        } else if (button === backBtn) {
+          showLayer('choice');
+          if (acceptBtn) acceptBtn.focus();
+        } else if (button === saveBtn) {
+          choose(draft.analytics, draft.marketing);
+        } else if (button === analyticsBtn) {
+          draft.analytics = !draft.analytics;
+          paintSwitch(analyticsBtn, draft.analytics);
+        } else if (button === marketingBtn) {
+          draft.marketing = !draft.marketing;
+          paintSwitch(marketingBtn, draft.marketing);
+        }
       });
 
       banner.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && !banner.hidden) {
-          // Escape = reject non-essential (same as Decline) — affirmative refuse.
-          applyConsent('decline');
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          var explicit = root.dataset.consent === 'set' || root.dataset.gpc === '1';
+          if (!explicit && banner.getAttribute('data-layer') === 'preferences') {
+            showLayer('choice');
+            if (prefBtn) prefBtn.focus();
+            return;
+          }
+          if (explicit && banner.hasAttribute('data-open')) hideBanner();
+          return;
         }
         if (event.key !== 'Tab' || banner.hidden) return;
-        var focusable = [acceptBtn, declineBtn, document.getElementById('cookie-policy-link')].filter(
-          Boolean
-        );
-        if (!focusable.length) return;
-        var first = focusable[0];
-        var last = focusable[focusable.length - 1];
+        var list = focusables();
+        if (!list.length) return;
+        var first = list[0];
+        var last = list[list.length - 1];
+        var active = document.activeElement;
+        if (!active || list.indexOf(active) === -1) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
         if (event.shiftKey && document.activeElement === first) {
           event.preventDefault();
           last.focus();
@@ -219,37 +288,54 @@ const {
     }
 
     window.addEventListener('cybercon:cookie-settings', function () {
-      showBanner();
+      showBanner('preferences');
     });
   })();
 </script>
 
 <style>
-  .cookie-banner {
+  .cookie-banner,
+  .cookie-gpc {
     position: fixed;
-    inset: auto 1rem 1rem 1rem;
     z-index: 50;
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
     background: var(--navy);
     color: var(--secondary-dark);
     border-radius: 12px;
-    padding: 1.125rem 1.25rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  }
+
+  .cookie-banner {
     display: grid;
     gap: 1rem;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
-    max-width: 42rem;
+    padding: 1.125rem 1.25rem;
+    max-width: 44rem;
   }
 
   .cookie-banner[hidden] {
     display: none !important;
   }
 
-  .cookie-banner strong {
+  .cookie-banner:focus,
+  .cookie-text:focus-visible,
+  .cookie-switch:focus-visible,
+  .cookie-banner a:focus-visible {
+    outline: 3px solid var(--white);
+    outline-offset: 3px;
+  }
+
+  .cookie-banner strong,
+  .cookie-gpc strong {
     color: var(--white);
     font-family: var(--font-heading);
     font-size: 1rem;
+    font-weight: 600;
   }
 
-  .cookie-banner p {
+  .cookie-banner p,
+  .cookie-gpc p {
     margin: 0.4rem 0 0;
     font-size: 0.875rem;
     line-height: 1.5;
@@ -262,39 +348,169 @@ const {
     text-underline-offset: 2px;
   }
 
-  .cookie-banner a:focus-visible {
-    outline: 2px solid var(--coral);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
+  .cookie-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 0.75rem;
   }
 
-  .actions .btn {
+  .cookie-choice,
+  .cookie-text,
+  .cookie-switch {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    line-height: 1.2;
     min-height: 44px;
-    min-width: 7rem;
+    border-radius: var(--radius-sm, 8px);
+    cursor: pointer;
   }
 
-  .actions .btn:focus-visible {
-    outline: 2px solid var(--coral);
-    outline-offset: 2px;
+  .cookie-choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem 1rem;
+    background: var(--white);
+    color: var(--navy);
+    border: 2px solid var(--white);
+  }
+
+  .cookie-choice:hover {
+    background: var(--secondary-dark);
+    border-color: var(--secondary-dark);
+    color: var(--navy);
+  }
+
+  .cookie-text {
+    justify-self: start;
+    padding: 0.5rem 0.125rem;
+    background: transparent;
+    color: var(--white);
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cookie-choice:focus-visible {
+    outline: 3px solid var(--coral);
+    outline-offset: 3px;
+  }
+
+  .cookie-pref {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .cookie-pref-name {
+    margin: 0;
+    color: var(--white);
+    font-family: var(--font-heading);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .cookie-pref-body {
+    margin: 0.25rem 0 0;
+  }
+
+  .cookie-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem 0.375rem 0.375rem;
+    background: transparent;
+    color: var(--white);
+    border: 2px solid transparent;
+  }
+
+  .cookie-switch:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+
+  .cookie-switch-ui {
+    width: 2.75rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    border: 2px solid var(--white);
+    background: transparent;
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .cookie-switch-ui::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--white);
+  }
+
+  .cookie-switch.is-on .cookie-switch-ui {
+    background: var(--white);
+    border-color: var(--white);
+  }
+
+  .cookie-switch.is-on .cookie-switch-ui::after {
+    left: calc(100% - 1rem - 2px);
+    background: var(--navy);
+  }
+
+  .cookie-switch-text {
+    font-size: 0.8125rem;
+    min-width: 2.5rem;
+    text-align: left;
+  }
+
+  .cookie-gpc {
+    display: none;
+    max-width: 28rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .cookie-gpc p {
+    margin: 0;
+  }
+
+  .cookie-gpc[data-suppressed] {
+    display: none !important;
+  }
+
+  @media (max-width: 640px) {
+    .cookie-choices {
+      grid-template-columns: 1fr;
+    }
+
+    .cookie-pref {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (min-width: 720px) {
-    .cookie-banner {
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      inset: auto auto 1.5rem 1.5rem;
-      width: min(640px, calc(100vw - 3rem));
+    .cookie-banner,
+    .cookie-gpc {
+      left: 1.5rem;
+      right: auto;
+      bottom: 1.5rem;
+      width: min(44rem, calc(100vw - 3rem));
+    }
+
+    .cookie-gpc {
+      width: min(28rem, calc(100vw - 3rem));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .cookie-banner {
+    .cookie-banner,
+    .cookie-gpc {
       transition: none;
     }
   }

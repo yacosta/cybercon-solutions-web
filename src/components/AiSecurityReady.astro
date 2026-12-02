@@ -11,6 +11,7 @@ const { locale } = Astro.props;
 const copy = aiSecurityPage.ready;
 const siteKey = turnstileSiteKey();
 const assessmentHref = localePath(locale, '/assessment/');
+const privacyHref = localePath(locale, '/privacy/');
 const maxScore = copy.questions.length * 2;
 
 const questions = copy.questions.map((q) => ({
@@ -141,7 +142,10 @@ const labels = {
 
           <p class="form-error" data-ready-error hidden role="alert" aria-live="assertive"></p>
           <button type="submit" class="btn btn-primary" data-ready-submit>{labels.submit}</button>
-          <p class="disclosure">{labels.disclosure}</p>
+          <p class="disclosure">
+            {labels.disclosure}{' '}
+            <a href={privacyHref}>{copy.privacy[locale]}</a>.
+          </p>
         </form>
 
         <div class="thanks" data-ready-thanks hidden role="status" aria-live="polite" tabindex="-1">
