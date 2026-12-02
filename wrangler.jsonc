@@ -19,12 +19,11 @@
 		// Extension assets (images, fonts, JS, CSS) stay on the asset worker.
 		"run_worker_first": ["/*", "!/*.*"]
 	},
-	// TODO(yezid): wrangler d1 create cybercon-consent-log, then replace this placeholder id before production deploy.
 	"d1_databases": [
 		{
 			"binding": "CONSENT_DB",
 			"database_name": "cybercon-consent-log",
-			"database_id": "00000000-0000-4000-8000-000000000001",
+			"database_id": "97fb8712-d3e6-4605-8fb1-e109e314dfb2",
 			"migrations_dir": "migrations"
 		}
 	],

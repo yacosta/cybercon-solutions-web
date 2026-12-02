@@ -4,9 +4,6 @@
  * Version 2 splits analytics (Google Analytics) from marketing (Apollo.io).
  * The inline runtime in ConsentRuntime.astro reads and writes these keys
  * before paint. Keep the JSON shape in sync with that script.
- *
- * TODO(yezid): create the D1 database `cybercon-consent-log` and replace the
- * placeholder database_id in wrangler.jsonc before a production deploy.
  */
 export const CONSENT_VERSION = 2;
 

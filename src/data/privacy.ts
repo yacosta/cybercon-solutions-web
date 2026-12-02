@@ -9,7 +9,6 @@
  * TODO(yezid): confirm Turnstile pre-clearance and Bot Fight Mode in the Cloudflare dashboard. They are not in this repository. Pre-clearance defaults off, so cf_clearance is not confirmed.
  * TODO(yezid): confirm whether any Zaraz tools are configured and their purpose IDs. None are in this repository. The live homepage HTML on 2026-12-01 did not include /cdn-cgi/zaraz/s.js.
  * TODO(yezid): confirm who injects /.webmcp/bridge.js on production. It is not in this repository. A string search of that file found no cookies, localStorage, or analytics calls.
- * TODO(yezid): create the D1 database cybercon-consent-log and replace the placeholder database_id in wrangler.jsonc before a production deploy.
  * TODO(yezid): confirm whether Cybercon Solutions meets the controller thresholds in the Florida Digital Bill of Rights. The policy says the rights apply where the law applies.
  * TODO(yezid): confirm Apollo account settings for person-level identification. The tracker we load calls Apollo’s can_track endpoint and, when that allows it, loads LiveIntent from d-code.liadm.com.
  */

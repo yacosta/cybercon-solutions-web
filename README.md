@@ -34,7 +34,7 @@ Non-essential cookies and trackers must not run until the visitor opts in. Analy
 | Storage | Cookie `cybercon_consent` + `localStorage` `cybercon-consent-v2` for 12 months. Legacy `cybercon-consent-v1` = `accept` migrates to analytics only and the banner shows again. |
 | Google Consent Mode | Defaults denied. Analytics grants `analytics_storage`. Marketing grants `ad_storage`, `ad_user_data`, and `ad_personalization`. |
 | Global Privacy Control | `navigator.globalPrivacyControl` or `Sec-GPC: 1` rejects both categories and shows “Privacy signal honored”. A saved version-2 choice wins. `/.well-known/gpc.json` advertises support. |
-| Consent log | `POST /api/consent/` stores a hashed random visitor id, choices, version, and source (`banner` or `gpc`) in D1 (`CONSENT_DB`). No IP, name, or email. Same-origin only. Soft daily caps (`CONSENT_IP_DAILY_LIMIT` 40, `CONSENT_VISITOR_DAILY_LIMIT` 12, `CONSENT_GLOBAL_DAILY_LIMIT` 5000) use the Cache API; the IP is a cache key and is not stored. Create the database and replace the placeholder id before production deploy. |
+| Consent log | `POST /api/consent/` stores a hashed random visitor id, choices, version, and source (`banner` or `gpc`) in D1 database `cybercon-consent-log` (`CONSENT_DB`, id in `wrangler.jsonc`). No IP, name, or email. Same-origin only. Soft daily caps (`CONSENT_IP_DAILY_LIMIT` 40, `CONSENT_VISITOR_DAILY_LIMIT` 12, `CONSENT_GLOBAL_DAILY_LIMIT` 5000) use the Cache API; the IP is a cache key and is not stored. |
 | Zaraz | If Zaraz consent purposes exist, the runtime sets each purpose from its name. Otherwise `setAll` runs only when both categories are on. |
 
 **Cloudflare Zaraz Consent Management (dashboard):** when you load tools through Zaraz, enable CMP so tools wait for consent:
