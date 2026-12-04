@@ -65,22 +65,41 @@ async function attachHost(token) {
     throw new Error(`List Worker domains failed (${listed.status}): ${apiError(listed.json)}`);
   }
   const rows = listed.json.result || [];
-  const existing = rows.find((row) => row.hostname === HOST);
-  if (existing) {
-    if (existing.service !== SERVICE) {
-      throw new Error(`${HOST} is already a custom domain on Worker "${existing.service}".`);
-    }
+  const ours = rows.filter((row) => row.service === SERVICE);
+  const hostnames = ours.map((row) => row.hostname);
+  console.log(`Worker domains: ${hostnames.join(', ') || '(none)'}`);
+  if (hostnames.includes(HOST)) {
     console.log(`Custom domain already attached: ${HOST}`);
     return;
   }
-  const created = await cf(token, 'POST', `/accounts/${ACCOUNT_ID}/workers/domains`, {
-    hostname: HOST,
-    service: SERVICE,
-    environment: 'production',
-    zone_id: ZONE_ID,
-  });
-  if (!created.json?.success) {
-    throw new Error(`Attach ${HOST} failed (${created.status}): ${apiError(created.json)}`);
+  const taken = rows.find((row) => row.hostname === HOST);
+  if (taken) {
+    throw new Error(`${HOST} is already a custom domain on Worker "${taken.service}".`);
+  }
+  if (!hostnames.includes('cybercon-solutions.com')) {
+    throw new Error('Refusing to update Worker domains because cybercon-solutions.com is not in the current set.');
+  }
+  const origins = [
+    ...ours.map((row) => ({
+      hostname: row.hostname,
+      zone_id: row.zone_id,
+      zone_name: row.zone_name,
+    })),
+    { hostname: HOST, zone_id: ZONE_ID, zone_name: 'cybercon-solutions.com' },
+  ];
+  const updated = await cf(
+    token,
+    'PUT',
+    `/accounts/${ACCOUNT_ID}/workers/scripts/${SERVICE}/domains/records`,
+    {
+      override_scope: true,
+      override_existing_origin: false,
+      override_existing_dns_record: false,
+      origins,
+    },
+  );
+  if (!updated.json?.success) {
+    throw new Error(`Attach ${HOST} failed (${updated.status}): ${apiError(updated.json)}`);
   }
   console.log(`Attached custom domain: ${HOST}`);
 }
