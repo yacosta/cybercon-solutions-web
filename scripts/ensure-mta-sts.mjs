@@ -145,12 +145,21 @@ async function upsertTxt(token, name, content) {
   return { ok: true };
 }
 
+function dnsEditForbidden(error) {
+  return /403|10000|Authentication error/.test(error);
+}
+
 async function upsertTxtWithFallback(name, content) {
   const errors = [];
   for (const { source, token } of tokens()) {
     const result = await upsertTxt(token, name, content);
-    if (result.ok) return;
+    if (result.ok) return 'written';
     errors.push(`${source}: ${result.error}`);
+  }
+  if (errors.length > 0 && errors.every(dnsEditForbidden)) {
+    console.warn(`Zone DNS edit is not on the deploy token. Add this TXT in the Cloudflare dashboard:`);
+    console.warn(`  ${name}  ${content}`);
+    return 'manual';
   }
   throw new Error(errors.join('\n') || `No token could write TXT ${name}`);
 }
@@ -165,8 +174,12 @@ if (available.length === 0) {
 
 try {
   await attachHost(available[0].token);
+  const outcomes = [];
   for (const row of TXT_RECORDS) {
-    await upsertTxtWithFallback(row.name, row.content);
+    outcomes.push(await upsertTxtWithFallback(row.name, row.content));
+  }
+  if (outcomes.includes('manual')) {
+    console.warn('MTA-STS stays off until the _mta-sts TXT exists.');
   }
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
