@@ -2,6 +2,7 @@
 title: 'Cómo una pyme evita caídas de TI en 2026'
 description: 'Qué cuesta una caída a una pyme, de dónde sale el downtime y el plan de siete capas que usan firmas del Sur de Florida para seguir operando.'
 pubDate: 2026-11-18
+updatedDate: 2026-12-04
 banner: business-resilience-office
 bannerAlt:
   en: 'Team in a bright coastal office reviewing uptime dashboards with cybersecurity and cloud monitoring overlays'
@@ -115,7 +116,7 @@ Cómo entran los atacantes también cambió. En los datos de EE. UU., el phishin
 
 **Segmenta la red.** Pon el Wi-Fi de invitados, dispositivos IoT (cámaras, smart TVs, control de acceso), terminales POS y sistemas de gestión en VLANs separadas con reglas de firewall entre ellas. Si un segmento se compromete, el atacante no puede pasearse por el resto. Es pensamiento zero-trust a escala de pyme — mira nuestro [despliegue práctico de zero trust para mercado medio](/es/blog/zero-trust-mid-market-rollout/).
 
-**Protege el correo.** El correo es la puerta de entrada de la mayoría de los ataques. Configura SPF, DKIM y DMARC para que los criminales no puedan enviar mensajes que parezcan venir de tu dominio, y agrega filtrado avanzado de enlaces y adjuntos maliciosos. Empieza con nuestra guía de [seguridad del correo con SPF, DKIM y DMARC](/es/blog/email-security-spf-dkim-dmarc/), o corre la [revisión gratuita de seguridad del dominio](/es/services/web-design-development/#site-check).
+**Protege el correo.** El correo es la puerta de entrada de la mayoría de los ataques. Configura SPF, DKIM y DMARC para que los criminales no puedan enviar mensajes que parezcan venir de tu dominio, y agrega filtrado avanzado de enlaces y adjuntos maliciosos. Empieza con nuestra guía de [seguridad del correo con SPF, DKIM y DMARC](/es/blog/email-security-spf-dkim-dmarc/), o corre la [revisión gratuita de DNS del correo](/es/services/cybersecurity/#email-auth).
 
 **Copias de seguridad que el atacante no pueda tocar.** La regla clásica 3-2-1 (tres copias de tus datos, en dos tipos de medio, una fuera del sitio) es la línea base. Las bandas de ransomware ahora cazan primero las copias de seguridad, así que agrega dos dígitos más: **3-2-1-1-0**. Eso significa al menos una copia inmutable u offline, y cero errores en pruebas de restauración verificadas. La [guía #StopRansomware de CISA](https://www.cisa.gov/stopransomware/ransomware-guide) es explícita: mantén copias de seguridad offline y cifradas de los datos críticos, y pruébalas con regularidad en un escenario de recuperación ante desastres. Vale la pena: [el 66% de las víctimas de ransomware en los datos globales 2026 de Sophos se recuperó usando copias de seguridad](https://www.secureworld.io/industry-news/evolution-ransomware-2026), y las empresas que se recuperan en días y no en meses casi siempre son las cuyas copias sobrevivieron.
 
@@ -176,7 +177,7 @@ Cybercon está liderada por su fundador, un CISO con más de 25 años de lideraz
 
 **Dos formas de empezar:**
 
-- Corre la [revisión gratuita de seguridad del dominio](/es/services/web-design-development/#site-check) — revisa SPF, DKIM, DMARC, SSL y exposición a filtraciones en cerca de un minuto. Es la forma más rápida de ver uno de los vacíos más comunes que usan los atacantes.
+- Corre la [revisión gratuita de DNS del correo](/es/services/cybersecurity/#email-auth) — DMARC, SPF, DKIM, BIMI, MTA-STS y TLS-RPT en cerca de un minuto. Es la forma más rápida de ver uno de los vacíos más comunes que usan los atacantes.
 - [Agenda una revisión de riesgo de downtime](/es/assessment/) — en unos 30 minutos estimamos tu costo horario de downtime, identificamos tus principales puntos únicos de falla y te mostramos qué riesgos están cubiertos y cuáles no.
 
 ## Preguntas frecuentes

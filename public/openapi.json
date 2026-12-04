@@ -124,6 +124,42 @@
         }
       }
     },
+    "/api/email-auth": {
+      "post": {
+        "summary": "Read public email-authentication DNS for a domain",
+        "description": "Checks DMARC, SPF, DKIM selectors, BIMI, MTA-STS, and TLS-RPT plus A, NS, MX, and DNSSEC. Pass intent=lead with a work email to store a follow-up. DKIM not-found means the selectors queried, not proof that no key exists.",
+        "operationId": "postEmailAuth",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": { "type": "string", "description": "Hostname to read (protocol and www stripped)" },
+                  "selectors": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Extra DKIM selectors. Common selectors are always checked."
+                  },
+                  "email": { "type": "string", "format": "email", "description": "Work email, only when intent is lead" },
+                  "intent": { "type": "string", "enum": ["lead"], "description": "Store a follow-up instead of returning a new score" },
+                  "sample": { "type": "boolean", "description": "Return an illustrative sample report" },
+                  "locale": { "type": "string", "enum": ["en", "es"] },
+                  "turnstileToken": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Score, protocol rows, DNS, and findings — or { ok: true } for a lead" },
+          "400": { "description": "Validation or Turnstile failure" },
+          "429": { "description": "Visitor or global daily cap reached" },
+          "502": { "description": "DNS resolver unavailable" }
+        }
+      }
+    },
     "/api/breach-check": {
       "post": {
         "summary": "Run a lite Have I Been Pwned breach check",

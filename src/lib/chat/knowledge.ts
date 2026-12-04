@@ -26,6 +26,7 @@ Herramientas gratuitas en el sitio
 - Evaluación de costo y riesgo de TI: /es/assessment/
 - Revisión rápida del sitio web: /es/services/web-design-development/#site-check
 - Revisión de filtraciones de correo (HIBP): /es/services/cybersecurity/#breach-check
+- Revisión de DNS del correo (DMARC, SPF, DKIM, BIMI, MTA-STS, TLS-RPT): /es/services/cybersecurity/#email-auth
 - Revisión de preparación en seguridad de IA: /es/services/ai-security/#ai-readiness
 - Seguridad de IA (página): /es/services/ai-security/
 - Contacto: /es/contact/
@@ -56,6 +57,7 @@ Free on-site tools
 - IT cost & risk assessment: /assessment/
 - Lite website check: /services/web-design-development/#site-check
 - Email breach check (HIBP): /services/cybersecurity/#breach-check
+- Email DNS check (DMARC, SPF, DKIM, BIMI, MTA-STS, TLS-RPT): /services/cybersecurity/#email-auth
 - AI security readiness check: /services/ai-security/#ai-readiness
 - AI Security page: /services/ai-security/
 - Contact: /contact/
@@ -72,7 +74,7 @@ export type FaqEntry = {
   patterns: RegExp[];
   en: string;
   es: string;
-  ctas?: Array<'assessment' | 'site-check' | 'breach-check' | 'contact' | 'call'>;
+  ctas?: Array<'assessment' | 'site-check' | 'breach-check' | 'email-auth' | 'contact' | 'call'>;
 };
 
 export const FAQ: FaqEntry[] = [
@@ -119,6 +121,12 @@ export const FAQ: FaqEntry[] = [
     en: `Our free lite website check takes about a minute: enter your domain and work email, get one real outside-in finding, then book a deeper assessment if you want fixes.`,
     es: `Nuestra revisión gratuita del sitio toma alrededor de un minuto: ingresa tu dominio y correo de trabajo, recibe un hallazgo real desde fuera, y agenda una evaluación más profunda si quieres correcciones.`,
     ctas: ['site-check', 'assessment'],
+  },
+  {
+    patterns: [/dmarc|spf|dkim|bimi|mta-sts|tls-rpt|email auth|dns del correo|autenticaci[oó]n del correo/i],
+    en: `On the Cybersecurity page you can run a free email DNS check. It reads public DMARC, SPF, DKIM, BIMI, MTA-STS, and TLS-RPT records and returns a score. It does not log into the mail host. Book an assessment if you want help moving a policy to reject without breaking legitimate mail.`,
+    es: `En la página de Ciberseguridad puedes correr una revisión gratuita de DNS del correo. Lee los registros públicos de DMARC, SPF, DKIM, BIMI, MTA-STS y TLS-RPT y devuelve un puntaje. No inicia sesión en el servidor de correo. Agenda una evaluación si quieres ayuda para pasar la política a reject sin romper el correo legítimo.`,
+    ctas: ['email-auth', 'assessment'],
   },
   {
     patterns: [/breach|pwned|filtraci[oó]n|hibp|have i been/i],

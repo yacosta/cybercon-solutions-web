@@ -57,7 +57,7 @@ This file holds the full Markdown text of the site's key pages, generated at bui
 - Languages: English and Spanish (${SITE}/es/)
 - Managed IT pricing model: flat per-user monthly packages with no per-incident trip charges. Dollar figures are quoted after a free assessment and are not published.
 - Web design pricing: Essential website $750 (fixed price); Growth website from $1,150; custom web projects scoped and quoted.
-- Free tools: IT cost and risk assessment (${SITE}/assessment/), website health check (${SITE}/services/web-design-development/#site-check), email breach check (${SITE}/services/cybersecurity/#breach-check)
+- Free tools: IT cost and risk assessment (${SITE}/assessment/), website health check (${SITE}/services/web-design-development/#site-check), email breach check (${SITE}/services/cybersecurity/#breach-check), email DNS check (${SITE}/services/cybersecurity/#email-auth)
 - Response: a real engineer replies within one business day of an assessment request.
 
 ## Founder-leadership case studies

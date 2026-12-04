@@ -2,6 +2,7 @@
 title: 'Endpoint Security Has Moved Beyond the Endpoint'
 description: 'Attackers log in with stolen credentials—not malware. How identity, MFA, EDR/XDR, and 24/7 monitoring replace antivirus-only endpoint security.'
 pubDate: 2026-08-07
+updatedDate: 2026-12-04
 banner: cybersecurity-lock
 bannerAlt:
   en: 'Digital padlock and circuit-style security imagery representing layered cybersecurity controls'
@@ -119,7 +120,7 @@ The perimeter didn't disappear — it moved. It's the login page now. It's the s
 
 That's the standard we hold in our [cybersecurity services](/services/cybersecurity/): enterprise-grade discipline, sized and priced for the small businesses and nonprofits that keep South Florida running — including the parts that moved beyond the endpoint.
 
-Curious where you stand right now? Run our free [domain security snapshot](/services/web-design-development/#site-check) — SPF, DKIM, DMARC, SSL, DNS hygiene, and breach exposure for your domain, scored in about sixty seconds. Or, if you'd rather start with the business picture, [book a free 20-minute cost-and-risk review](/assessment/) and walk away knowing exactly what your current stack covers, what it doesn't, and what that gap is worth.
+Curious where you stand right now? Run the free [email DNS check](/services/cybersecurity/#email-auth) for SPF, DKIM, and DMARC, or the [breach check](/services/cybersecurity/#breach-check) for known exposure on a work email. Or, if you'd rather start with the business picture, [book a free 20-minute cost-and-risk review](/assessment/) and walk away knowing exactly what your current stack covers, what it doesn't, and what that gap is worth.
 
 ## Sources
 

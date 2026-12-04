@@ -115,7 +115,7 @@ export const serviceDetails: Record<string, ServiceDetails> = {
   },
 
   cybersecurity: {
-    lastReviewed: '2026-10-19',
+    lastReviewed: '2026-12-04',
     directAnswer: {
       en: 'We combine endpoint protection (EDR/XDR), firewalls, and layered threat detection with 24/7 SOC monitoring, SIEM logging, and incident response. Compliance support maps your environment to HIPAA, SOC 2, PCI DSS, and GLBA. We size controls for growing South Florida businesses that need security that fits operations, not a binder on a shelf.',
       es: 'Combinamos protección de endpoints (EDR/XDR), firewalls y detección en capas con monitoreo SOC 24/7, registro SIEM y respuesta a incidentes. El apoyo al cumplimiento alinea tu entorno con HIPAA, SOC 2, PCI DSS y GLBA. Dimensionamos controles para empresas en crecimiento del sur de Florida que necesitan seguridad operable, no un manual que nadie usa.',

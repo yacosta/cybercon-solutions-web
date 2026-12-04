@@ -62,6 +62,7 @@ Founder-leadership results: work Yezid Acosta led as an internal CIO/CISO before
 - [Spanish homepage](https://cybercon-solutions.com/es/): Sitio en español
 - [Free site check](https://cybercon-solutions.com/services/web-design-development/#site-check): Lite A–F website health check
 - [Free breach check](https://cybercon-solutions.com/services/cybersecurity/#breach-check): Lite Have I Been Pwned email exposure check
+- [Free email DNS check](https://cybercon-solutions.com/services/cybersecurity/#email-auth): Public DMARC, SPF, DKIM, BIMI, MTA-STS, and TLS-RPT score
 - [Blog](https://cybercon-solutions.com/blog/): Managed IT, cybersecurity, and AI articles
 - [RSS (English)](https://cybercon-solutions.com/rss.xml): English blog feed
 - [RSS (español)](https://cybercon-solutions.com/es/rss.xml): Feed del blog en español
@@ -87,3 +88,4 @@ Founder-leadership results: work Yezid Acosta led as an internal CIO/CISO before
 - [Health check](https://cybercon-solutions.com/api/health): Simple API health endpoint
 - [Site check API](https://cybercon-solutions.com/api/site-check): POST lite website health check (domain → grade + finding)
 - [Breach check API](https://cybercon-solutions.com/api/breach-check): POST lite Have I Been Pwned email exposure check
+- [Email DNS API](https://cybercon-solutions.com/api/email-auth): POST public mail-auth DNS read (domain → score, records, findings)
