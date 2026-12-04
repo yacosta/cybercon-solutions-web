@@ -200,6 +200,7 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 - DKIM “not found” means none of the selectors we queried published a key. Do not rewrite that as proof the domain has no DKIM.
 - Do not send the lookup to a third-party DMARC vendor. The resolver is Cloudflare DNS (`cloudflare-dns.com`).
 - Do not claim the score is a penetration test or that publishing the missing records alone stops phishing of real mailboxes.
+- The follow-up (`intent: lead`) re-reads DNS and writes the CRM. Check the email-DNS daily cap and `checkFormRateLimits` before either, and increment both only after a successful read. Do not return `{ ok: true }` ahead of those checks.
 
 ## Checklist before finishing UI/perf/SEO work
 

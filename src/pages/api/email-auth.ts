@@ -9,6 +9,7 @@ import {
   incrementRateLimits,
   sanitizeSelectors,
 } from '../../lib/email-auth';
+import { checkFormRateLimits, incrementFormRateLimits } from '../../lib/form-rate-limit';
 import { normalizeDomain } from '../../lib/site-check';
 import { verifyTurnstile } from '../../lib/turnstile-verify';
 
@@ -16,6 +17,17 @@ export const prerender = false;
 
 function normalizeLocale(value?: string): 'en' | 'es' {
   return value === 'es' ? 'es' : 'en';
+}
+
+function limitResponse(reason?: 'ip' | 'global') {
+  return Response.json(
+    {
+      error: 'limit_reached',
+      code: reason === 'global' ? 'limit_global' : 'limit_ip',
+      reason,
+    },
+    { status: 429 },
+  );
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
@@ -63,6 +75,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const selectors = sanitizeSelectors(Array.isArray(body.selectors) ? body.selectors : []);
 
+  const clientIp = clientAddress || 'unknown';
+
   if (body.intent === 'lead') {
     const email = normalizeEmail(body.email);
     if (!email || !isValidEmail(email)) {
@@ -71,6 +85,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
         { status: 400 },
       );
     }
+    const limits = await checkRateLimits(clientIp);
+    if (!limits.allowed) return limitResponse(limits.reason);
+    const formLimits = await checkFormRateLimits(clientIp);
+    if (!formLimits.allowed) return limitResponse(formLimits.reason);
+
     const report = await analyzeDomain(domain, locale, selectors);
     if (!report) {
       return Response.json(
@@ -78,27 +97,19 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
         { status: 502 },
       );
     }
-    await captureEmailAuthLead(report, { email, locale, clientIp: clientAddress });
+    await captureEmailAuthLead(report, { email, locale, clientIp });
+    await Promise.all([incrementRateLimits(clientIp), incrementFormRateLimits(clientIp)]);
     return Response.json({ ok: true });
   }
 
-  const limits = await checkRateLimits(clientAddress || 'unknown');
-  if (!limits.allowed) {
-    return Response.json(
-      {
-        error: 'limit_reached',
-        code: limits.reason === 'global' ? 'limit_global' : 'limit_ip',
-        reason: limits.reason,
-      },
-      { status: 429 },
-    );
-  }
+  const limits = await checkRateLimits(clientIp);
+  if (!limits.allowed) return limitResponse(limits.reason);
 
   const report = await analyzeDomain(domain, locale, selectors);
   if (!report) {
     return Response.json({ error: 'DNS lookup failed', code: 'upstream' }, { status: 502 });
   }
 
-  await incrementRateLimits(clientAddress || 'unknown');
+  await incrementRateLimits(clientIp);
   return Response.json({ ok: true, result: report });
 };

@@ -561,6 +561,14 @@ const TitleTag = variant === 'page' ? 'h1' : 'h2';
             }),
           });
           const payload = await response.json().catch(() => ({}));
+          if (response.status === 429) {
+            if (err instanceof HTMLElement) {
+              err.hidden = false;
+              err.textContent =
+                payload.code === 'limit_global' ? copy.limitGlobalBody : copy.limitBody;
+            }
+            return;
+          }
           if (!response.ok) {
             if (err instanceof HTMLElement) {
               err.hidden = false;
