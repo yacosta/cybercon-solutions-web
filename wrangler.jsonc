@@ -16,8 +16,34 @@
 		// Serve prerendered 404.html for unknown static routes.
 		"not_found_handling": "404-page",
 		// HTML documents hit the Worker so Sec-GPC can set cybercon_gpc.
-		// Extension assets (images, fonts, JS, CSS) stay on the asset worker.
-		"run_worker_first": ["/*", "!/*.*"]
+		// Images, fonts, JS, and CSS stay on the asset worker.
+		// .txt is not excluded: /.well-known/mta-sts.txt is proxied from Proton.
+		"run_worker_first": [
+			"/*",
+			"!/*.avif",
+			"!/*.css",
+			"!/*.gif",
+			"!/*.html",
+			"!/*.ico",
+			"!/*.jpeg",
+			"!/*.jpg",
+			"!/*.js",
+			"!/*.json",
+			"!/*.map",
+			"!/*.md",
+			"!/*.pagefind",
+			"!/*.pdf",
+			"!/*.pf_fragment",
+			"!/*.pf_index",
+			"!/*.pf_meta",
+			"!/*.png",
+			"!/*.svg",
+			"!/*.webm",
+			"!/*.webp",
+			"!/*.woff",
+			"!/*.woff2",
+			"!/*.xml"
+		]
 	},
 	"d1_databases": [
 		{

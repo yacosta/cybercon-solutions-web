@@ -201,7 +201,7 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 - Do not send the lookup to a third-party DMARC vendor. The resolver is Cloudflare DNS (`cloudflare-dns.com`).
 - Do not claim the score is a penetration test or that publishing the missing records alone stops phishing of real mailboxes.
 - The follow-up (`intent: lead`) re-reads DNS and writes the CRM. Check the email-DNS daily cap and `checkFormRateLimits` before either, and increment both only after a successful read. Do not return `{ ok: true }` ahead of those checks.
-- This domain’s MTA-STS policy is `public/.well-known/mta-sts.txt`: `mode: enforce` for `mail.protonmail.ch` and `mailsec.protonmail.ch` only. The hostname is `mta-sts.cybercon-solutions.com`. Bump the `_mta-sts` TXT `id` in `scripts/ensure-mta-sts.mjs` when that file changes. Do not add other MX hosts.
+- This domain’s MTA-STS host proxies `https://mta-sts.protonmail.ch/.well-known/mta-sts.txt` from the Worker entry (`scripts/vite-gpc-cookie.mjs` injects it ahead of Astro’s HTML 404). Discovery is a CNAME `_mta-sts` → `_mta-sts.protonmail.ch`, not a copied TXT id. Do not replace that with a static policy file or a hand-maintained id. `.txt` stays out of the `run_worker_first` exclusions so that path reaches the Worker.
 
 ## Checklist before finishing UI/perf/SEO work
 

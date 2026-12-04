@@ -2,8 +2,12 @@
  * Prerendered HTML is served from the ASSETS binding before Astro middleware.
  * Middleware still sets cybercon_gpc on SSR routes. This plugin stamps the same
  * cookie on the static-asset returns so Sec-GPC reaches the inline consent script.
+ *
+ * A missing `/.well-known/mta-sts.txt` never becomes an Astro route, so the
+ * HTML 404 is chosen inside `handle` before middleware. Answer it first.
  */
 export function gpcStaticCookiePlugin() {
+  const policyModule = new URL('../src/lib/mta-sts-policy.ts', import.meta.url).href;
   const helper = `
 function withGpc(request, response) {
   if (!(response instanceof Response)) return response;
@@ -22,6 +26,11 @@ function withGpc(request, response) {
 `;
 
   const replacements = [
+    [
+      'export async function handle(request, env, context) {',
+      `export async function handle(request, env, context) {
+	if (isMtaStsPolicyPath(new URL(request.url).pathname)) return proxyMtaStsPolicy();`,
+    ],
     ['if (staticAsset) return staticAsset;', 'if (staticAsset) return withGpc(request, staticAsset);'],
     ['if (asset) return asset;', 'if (asset) return withGpc(request, asset);'],
     [
@@ -37,7 +46,7 @@ function withGpc(request, response) {
       const path = id.split('?')[0];
       if (!path.includes('node_modules/@astrojs/cloudflare/dist/utils/handler.js')) return null;
       if (code.includes('function withGpc(request, response)')) return null;
-      let next = code;
+      let next = `import { isMtaStsPolicyPath, proxyMtaStsPolicy } from ${JSON.stringify(policyModule)};\n${code}`;
       for (const [from, to] of replacements) {
         if (!next.includes(from)) {
           throw new Error(`gpc cookie plugin: expected snippet missing in ${path}: ${from}`);

@@ -5,6 +5,7 @@ import {
   SESSION_COOKIE,
 } from './lib/auth0';
 import { getPageMarkdown } from './lib/markdown-pages';
+import { isMtaStsPolicyPath, proxyMtaStsPolicy } from './lib/mta-sts-policy';
 
 const agentLinkHeader = [
   '</.well-known/api-catalog>; rel="api-catalog"',
@@ -150,10 +151,11 @@ const authMiddleware = defineMiddleware(async (context, next) => {
 
 const mtaStsHost = 'mta-sts.cybercon-solutions.com';
 
-/** The policy file is a static asset. Every other path on that host stays off the marketing site. */
 const mtaStsMiddleware = defineMiddleware(async (context, next) => {
+  // Dev server reaches this. Production returns the same response from the
+  // Worker entry before Astro turns a missing asset into the HTML 404 page.
+  if (isMtaStsPolicyPath(context.url.pathname)) return proxyMtaStsPolicy();
   if (context.url.hostname !== mtaStsHost) return next();
-  if (context.url.pathname === '/.well-known/mta-sts.txt') return next();
   return new Response('Not found\n', {
     status: 404,
     headers: {
