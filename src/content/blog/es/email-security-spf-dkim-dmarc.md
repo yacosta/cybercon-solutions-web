@@ -2,6 +2,7 @@
 title: 'Seguridad del correo: SPF, DKIM y DMARC'
 description: 'Microsoft 365 no es autenticación del correo. Guía práctica de mercado medio sobre SPF, DKIM y DMARC que frena la suplantación del dominio.'
 pubDate: 2026-08-10
+updatedDate: 2026-12-04
 banner: cybersecurity-lock
 bannerAlt:
   en: 'Digital padlock and circuit-style security imagery representing layered cybersecurity controls'
@@ -16,7 +17,7 @@ La mayoría de las organizaciones de mercado medio todavía tratan esto como un 
 
 Esta guía es la versión práctica. No un club de lectura de estándares. No un programa empresarial con un equipo de doce personas de seguridad del correo. Un panorama claro de qué hace cada control, por qué “activamos algo en Microsoft” no es lo mismo que aplicar una política, cómo las organizaciones rompen su propio correo al intentar arreglar esto, y una secuencia que Cybercon usa con equipos del Sur de Florida y de mercado medio que necesitan resistencia a la suplantación sin romper remitentes legítimos.
 
-Si ya corriste nuestra [revisión gratuita de seguridad del dominio](/es/services/web-design-development/#site-check) y viste rojo o amarillo en SPF, DKIM o DMARC, este es el artículo que explica qué te están diciendo esos puntajes — y qué hacer después.
+Si ya corriste nuestra [revisión gratuita de DNS del correo](/es/services/cybersecurity/#email-auth) y viste un vacío en SPF, DKIM o DMARC, este es el artículo que explica qué te están diciendo esos resultados — y qué hacer después.
 
 ## La verdad incómoda: tu dominio se puede usar como un disfraz
 
@@ -155,7 +156,7 @@ Esta es una secuencia dimensionada para equipos sin un ingeniero dedicado de aut
 - Saca el DNS actual de SPF/DKIM/DMARC. Toma captura. Vas a querer la foto del antes.
 - Identifica dueños: quién puede cambiar DNS, quién administra Microsoft 365 / Google, quién es dueño de las herramientas de marketing.
 
-Si quieres una lectura externa rápida, usa la [revisión de seguridad del dominio](/es/services/web-design-development/#site-check). Luego valida con tu propio DNS y centros de administración: las herramientas son un punto de partida, no un sustituto de la realidad del tenant.
+Si quieres una lectura externa rápida, usa la [revisión de DNS del correo](/es/services/cybersecurity/#email-auth). Luego valida con tu propio DNS y centros de administración: las herramientas son un punto de partida, no un sustituto de la realidad del tenant.
 
 ### Semanas 2–3: Arreglar las bases de envío
 
@@ -235,7 +236,7 @@ Eso basta para la mayoría de las juntas. El resto es ejecución.
 
 No esperes un cuento de hadas de inventario perfecto. Empieza la política de monitoreo, aprende de los reportes, aplica cuando el gráfico sea aburrido.
 
-¿Curioso qué pueden ver ya los externos en tu dominio? Corre la [revisión gratuita de seguridad del dominio](/es/services/web-design-development/#site-check) para SPF, DKIM, DMARC, SSL, higiene DNS y exposición a filtraciones. Si quieres que un humano convierta los hallazgos en un plan de aplicación que no rompa el cierre de mes, [agenda una revisión gratuita de costo y riesgo de 20 minutos](/es/assessment/).
+¿Curioso qué pueden ver ya los externos en tu dominio? Corre la [revisión gratuita de DNS del correo](/es/services/cybersecurity/#email-auth) para DMARC, SPF, DKIM, BIMI, MTA-STS y TLS-RPT. Si quieres que un humano convierta los hallazgos en un plan de aplicación que no rompa el cierre de mes, [agenda una revisión gratuita de costo y riesgo de 20 minutos](/es/assessment/).
 
 Tu logo no debería ser un disfraz que cualquiera pueda ponerse en la bandeja de entrada de otra persona.
 

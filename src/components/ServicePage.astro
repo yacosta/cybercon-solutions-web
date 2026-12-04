@@ -4,6 +4,7 @@ import Header from './Header.astro';
 import Footer from './Footer.astro';
 import SiteCheck from './SiteCheck.astro';
 import BreachCheck from './BreachCheck.astro';
+import EmailAuthCheck from './EmailAuthCheck.astro';
 import type { Service } from '../data/services';
 import { getServiceDetails } from '../data/service-details';
 import { buildServiceEditorial } from '../lib/service-editorial';
@@ -31,6 +32,7 @@ const assessmentHref = localePath(locale, '/assessment/');
 const featureBodyParas = copy.feature.body.split(/\n\n+/).filter(Boolean);
 const showSiteCheck = service.slug === 'web-design-development';
 const showBreachCheck = service.slug === 'cybersecurity';
+const showEmailAuth = service.slug === 'cybersecurity';
 const showLocalAreas = service.slug === 'managed-it';
 const managedItIncluded = `${localePath(locale, '/services/managed-it/')}#included`;
 const secondaryCtaHref = showBreachCheck
@@ -131,6 +133,9 @@ const localAreaLinks = showLocalAreas
       <div class="wd-hero-cta-col">
         <div class="wd-hero-actions">
           <a class="btn btn-primary" href={assessmentHref}>{copy.cta.button}</a>
+          {showEmailAuth && (
+            <a class="wd-text-link" href="#email-auth">{t.emailAuth.ctaSecondary}</a>
+          )}
           <a class="wd-text-link" href={secondaryCtaHref}>{secondaryCtaLabel}</a>
         </div>
         <p class="wd-hero-note">{copy.replyNote}</p>
@@ -224,10 +229,11 @@ const localAreaLinks = showLocalAreas
       </section>
     )}
 
+    {showEmailAuth && <EmailAuthCheck locale={locale} t={t} variant="embed" />}
     {showSiteCheck && <SiteCheck locale={locale} t={t} variant="embed" />}
     {showBreachCheck && <BreachCheck locale={locale} t={t} variant="embed" />}
 
-    {!showSiteCheck && !showBreachCheck && <hr class="wd-rule" />}
+    {!showSiteCheck && !showBreachCheck && !showEmailAuth && <hr class="wd-rule" />}
 
     <section class="wd-after container" aria-labelledby="wd-feature-title">
       <header class="wd-after-head">

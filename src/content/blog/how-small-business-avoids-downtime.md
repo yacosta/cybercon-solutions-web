@@ -2,6 +2,7 @@
 title: 'How Small Businesses Avoid Downtime in 2026'
 description: 'What an outage costs a small business, where downtime comes from, and the seven-layer plan South Florida firms use to stay open when systems fail.'
 pubDate: 2026-11-18
+updatedDate: 2026-12-04
 banner: business-resilience-office
 bannerAlt:
   en: 'Team in a bright coastal office reviewing uptime dashboards with cybersecurity and cloud monitoring overlays'
@@ -115,7 +116,7 @@ How attackers get in has also changed. In the U.S. data, phishing (27%), malicio
 
 **Segment the network.** Put guest Wi-Fi, IoT devices (cameras, smart TVs, door access), POS terminals, and management systems on separate VLANs with firewall rules between them. If one segment is compromised, the attacker cannot wander into the rest. This is zero-trust thinking applied at small-business scale — see our [practical mid-market zero-trust rollout](/blog/zero-trust-mid-market-rollout/).
 
-**Protect email.** Email is the front door for most attacks. Set up SPF, DKIM, and DMARC so criminals cannot send messages that look like they came from your domain, and add advanced filtering for malicious links and attachments. Start with our guide to [email security with SPF, DKIM, and DMARC](/blog/email-security-spf-dkim-dmarc/), or run the free [domain security snapshot](/services/web-design-development/#site-check).
+**Protect email.** Email is the front door for most attacks. Set up SPF, DKIM, and DMARC so criminals cannot send messages that look like they came from your domain, and add advanced filtering for malicious links and attachments. Start with our guide to [email security with SPF, DKIM, and DMARC](/blog/email-security-spf-dkim-dmarc/), or run the free [email DNS check](/services/cybersecurity/#email-auth).
 
 **Backups attackers cannot touch.** The classic 3-2-1 rule (three copies of your data, on two types of media, one offsite) is the baseline. Ransomware crews now hunt for backups first, so add two more digits: **3-2-1-1-0**. That means at least one copy that is immutable or offline, and zero errors on verified restore tests. CISA's [#StopRansomware Guide](https://www.cisa.gov/stopransomware/ransomware-guide) is explicit: maintain offline, encrypted backups of critical data, and regularly test them in a disaster recovery scenario. It pays off: [66% of ransomware victims in Sophos's 2026 global data recovered using backups](https://www.secureworld.io/industry-news/evolution-ransomware-2026), and the companies that recover in days rather than months are almost always the ones whose backups survived.
 
@@ -176,7 +177,7 @@ Cybercon is founder-led by a CISO with more than 25 years of enterprise technolo
 
 **Two ways to start:**
 
-- Run the free [domain security snapshot](/services/web-design-development/#site-check) — check SPF, DKIM, DMARC, SSL, and breach exposure in about a minute. It is the fastest way to see one of the most common gaps attackers use.
+- Run the free [email DNS check](/services/cybersecurity/#email-auth) — DMARC, SPF, DKIM, BIMI, MTA-STS, and TLS-RPT in about a minute. It is the fastest way to see one of the most common gaps attackers use.
 - [Book a downtime risk review](/assessment/) — in about 30 minutes, we estimate your hourly downtime cost, identify your top single points of failure, and show you which risks are covered and which are not.
 
 ## Frequently asked questions

@@ -28,8 +28,8 @@ export const accessibilityContent = {
     title: 'Accessibility Statement',
     eyebrow: 'Legal',
     /** ISO date for JSON-LD dateModified (keep in sync with lastUpdated copy). */
-    dateModified: '2026-08-02',
-    lastUpdated: 'Last updated: August 2, 2026',
+    dateModified: '2026-12-04',
+    lastUpdated: 'Last updated: December 4, 2026',
     intro:
       'Cybercon Solutions LLC (“Cybercon Solutions,” “we,” “us,” or “our”) is committed to improving digital accessibility for people with disabilities. This Accessibility Statement applies to cybercon-solutions.com (including the Spanish locale at /es/). Accessibility is an ongoing effort, and we continue to review and improve our website, content, and digital experiences over time.',
     sections: [
@@ -58,7 +58,7 @@ export const accessibilityContent = {
       },
       {
         heading: 'Third-party content and tools',
-        body: 'Some features or content may rely on third-party platforms, plugins, or embedded tools that are not fully controlled by Cybercon Solutions. These may include Cloudflare Turnstile (form bot protection), Pagefind (site search), optional Google Analytics (only after analytics consent), optional Apollo.io website tracking (only after marketing consent), Auth0 (client-area sign-in), the Have I Been Pwned breach-check lookup, and the on-site chat assistant when AI providers are configured.',
+        body: 'Some features or content may rely on third-party platforms, plugins, or embedded tools that are not fully controlled by Cybercon Solutions. These may include Cloudflare Turnstile (form bot protection), Pagefind (site search), optional Google Analytics (only after analytics consent), optional Apollo.io website tracking (only after marketing consent), Auth0 (client-area sign-in), the Have I Been Pwned breach-check lookup, Cloudflare’s public DNS resolver for the email DNS check, and the on-site chat assistant when AI providers are configured.',
         after:
           'While we work to choose and maintain tools that support accessibility, we cannot guarantee the accessibility of third-party content, integrations, or vendor-controlled features.',
       },
@@ -97,8 +97,8 @@ export const accessibilityContent = {
       'Cómo Cybercon Solutions trabaja hacia WCAG 2.2 Nivel AA en cybercon-solutions.com, qué mejoramos y cómo reportar barreras de accesibilidad.',
     title: 'Declaración de accesibilidad',
     eyebrow: 'Legal',
-    dateModified: '2026-08-02',
-    lastUpdated: 'Última actualización: 2 de agosto de 2026',
+    dateModified: '2026-12-04',
+    lastUpdated: 'Última actualización: 4 de diciembre de 2026',
     intro:
       'Cybercon Solutions LLC (“Cybercon Solutions”, “nosotros” o “nuestro”) se compromete a mejorar la accesibilidad digital para las personas con discapacidad. Esta Declaración de accesibilidad aplica a cybercon-solutions.com (incluida la versión en español en /es/). La accesibilidad es un esfuerzo continuo, y seguimos revisando y mejorando el sitio, el contenido y las experiencias digitales con el tiempo.',
     sections: [
@@ -127,7 +127,7 @@ export const accessibilityContent = {
       },
       {
         heading: 'Contenido y herramientas de terceros',
-        body: 'Algunas funciones o contenidos pueden depender de plataformas, plugins o herramientas integradas de terceros que Cybercon Solutions no controla por completo. Pueden incluir Cloudflare Turnstile (protección antibots en formularios), Pagefind (búsqueda del sitio), Google Analytics opcional (solo tras consentimiento de analítica), el rastreador web de Apollo.io opcional (solo tras consentimiento de marketing), Auth0 (inicio de sesión del área de clientes), la consulta de filtraciones Have I Been Pwned y el asistente de chat del sitio cuando hay proveedores de IA configurados.',
+        body: 'Algunas funciones o contenidos pueden depender de plataformas, plugins o herramientas integradas de terceros que Cybercon Solutions no controla por completo. Pueden incluir Cloudflare Turnstile (protección antibots en formularios), Pagefind (búsqueda del sitio), Google Analytics opcional (solo tras consentimiento de analítica), el rastreador web de Apollo.io opcional (solo tras consentimiento de marketing), Auth0 (inicio de sesión del área de clientes), la consulta de filtraciones Have I Been Pwned, el resolver DNS público de Cloudflare para la revisión de DNS del correo y el asistente de chat del sitio cuando hay proveedores de IA configurados.',
         after:
           'Aunque buscamos elegir y mantener herramientas que apoyen la accesibilidad, no podemos garantizar la accesibilidad del contenido de terceros, integraciones o funciones controladas por proveedores.',
       },

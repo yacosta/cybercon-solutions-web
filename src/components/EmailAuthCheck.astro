@@ -1,0 +1,1134 @@
+---
+import { turnstileSiteKey } from '../lib/turnstile';
+import { localePath, type Messages } from '../i18n';
+import { site } from '../lib/site';
+
+interface Props {
+  locale: string;
+  t: Messages;
+  variant?: 'page' | 'embed';
+}
+
+const { locale, t, variant = 'page' } = Astro.props;
+const siteKey = turnstileSiteKey();
+const assessmentHref = localePath(locale, '/assessment/');
+const privacyHref = localePath(locale, '/privacy/');
+const guideHref = localePath(locale, '/blog/email-security-spf-dkim-dmarc/');
+const phoneHref = `tel:${site.phone.replace(/\+/g, '')}`;
+const copy = t.emailAuth;
+const TitleTag = variant === 'page' ? 'h1' : 'h2';
+---
+
+<section
+  class:list={['email-auth', variant]}
+  id="email-auth"
+  data-email-auth
+  aria-labelledby="email-auth-title"
+>
+  <div class="container">
+    <div class="ea-layout">
+      <div class="ea-copy">
+        <p class="eyebrow">{copy.eyebrow}</p>
+        <TitleTag id="email-auth-title">{copy.title}</TitleTag>
+        <p class="lede">{copy.lede}</p>
+        <p class="guide">
+          <a href={guideHref}>{copy.guideLink}</a>
+        </p>
+      </div>
+
+      <div class="ea-widget">
+        <div class="panel" data-ea-panel>
+          <div class="view" data-view="idle">
+            <form class="ea-form" data-ea-form novalidate>
+              <div class="field">
+                <label for="ea-domain">{copy.domainLabel}</label>
+                <input
+                  id="ea-domain"
+                  name="domain"
+                  type="text"
+                  inputmode="url"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  spellcheck="false"
+                  required
+                  placeholder={copy.domainPlaceholder}
+                  data-ea-domain
+                />
+              </div>
+
+              <fieldset class="selectors">
+                <legend>{copy.selectorLabel}</legend>
+                <p class="selector-hint" id="ea-selector-hint">{copy.selectorHint}</p>
+                <p class="auto-chip">Auto</p>
+                <div data-ea-selector-list></div>
+                <button type="button" class="text-link" data-ea-add>{copy.addSelector}</button>
+              </fieldset>
+
+              {siteKey && (
+                <div class="turnstile-wrap">
+                  <div class="cf-turnstile" data-sitekey={siteKey} data-theme="light"></div>
+                </div>
+              )}
+
+              <p class="form-error" data-ea-error hidden role="alert" aria-live="assertive"></p>
+
+              <button type="submit" class="btn btn-primary" data-ea-submit>{copy.submit}</button>
+              <p class="disclosure">
+                {copy.disclosure}{' '}
+                <a href={privacyHref}>{copy.privacyLink}</a>.
+              </p>
+              <button type="button" class="text-link" data-ea-sample>{copy.sampleLink}</button>
+            </form>
+          </div>
+
+          <div class="view" data-view="scanning" hidden>
+            <div class="scan-anim" aria-hidden="true">
+              <div class="scan-ring"></div>
+              <div class="scan-bar"><span data-ea-progress></span></div>
+            </div>
+            <h3 class="scan-title">{copy.scanningTitle}</h3>
+            <p class="scan-status" data-ea-status aria-live="polite">{copy.statusMessages[0]}</p>
+            <p class="scan-hint">{copy.scanningHint}</p>
+          </div>
+
+          <div class="view" data-view="results" hidden>
+            <p class="sample-banner" data-ea-sample-banner hidden>{copy.sampleBanner}</p>
+            <div class="score-hero" data-ea-score-hero>
+              <p class="score-num" data-ea-score>0</p>
+              <div>
+                <p class="score-grade"><span data-ea-grade>C</span> · <span data-ea-grade-label></span></p>
+                <p class="score-kicker">{copy.scoreLabel}</p>
+                <p class="score-domain" data-ea-domain-out></p>
+              </div>
+            </div>
+            <p class="summary" data-ea-summary></p>
+            <p class="checked"><span class="k">{copy.checkedLabel}</span> <time data-ea-date></time></p>
+
+            <h3 class="subhead">{copy.outgoing}</h3>
+            <ul class="proto-list" data-ea-outgoing></ul>
+            <h3 class="subhead">{copy.incoming}</h3>
+            <ul class="proto-list" data-ea-incoming></ul>
+
+            <h3 class="subhead">{copy.dnsHeading}</h3>
+            <dl class="dns-grid" data-ea-dns></dl>
+            <h3 class="subhead">{copy.dnssecHeading}</h3>
+            <dl class="dnssec" data-ea-dnssec></dl>
+
+            <h3 class="subhead">{copy.observations}</h3>
+            <ul class="obs-list" data-ea-obs></ul>
+
+            <details class="score-help">
+              <summary>{copy.scoreHelpTitle}</summary>
+              <p>{copy.scoreHelp}</p>
+            </details>
+
+            <div class="cta-block">
+              <p class="cta-lede">{copy.followTitle}</p>
+              <form class="follow-form" data-ea-follow novalidate>
+                <div class="field">
+                  <label for="ea-email">{copy.emailLabel}</label>
+                  <input
+                    id="ea-email"
+                    name="email"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    placeholder={copy.emailPlaceholder}
+                    data-ea-email
+                  />
+                </div>
+                <p class="form-error" data-ea-follow-error hidden role="alert"></p>
+                <button type="submit" class="btn btn-primary" data-ea-send>{copy.sendReport}</button>
+                <p class="sent" data-ea-sent hidden>{copy.sent}</p>
+              </form>
+              <div class="cta-row">
+                <a class="btn btn-primary" href={phoneHref}>
+                  {copy.callCta.replace('{phone}', site.phoneDisplay)}
+                </a>
+                <a class="btn btn-secondary" href={assessmentHref}>{copy.bookCta}</a>
+              </div>
+              <button type="button" class="text-link" data-ea-reset>{copy.checkAnother}</button>
+            </div>
+          </div>
+
+          <div class="view" data-view="limit" hidden>
+            <h3 class="limit-title" data-ea-limit-title>{copy.limitTitle}</h3>
+            <p class="limit-body" data-ea-limit-body>{copy.limitBody}</p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href={phoneHref}>
+                {copy.callCta.replace('{phone}', site.phoneDisplay)}
+              </a>
+              <a class="btn btn-secondary" href={assessmentHref}>{copy.bookCta}</a>
+            </div>
+            <button type="button" class="text-link" data-ea-reset>{copy.checkAnother}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{siteKey && (
+  <script is:inline>
+    if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      s.async = true;
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+  </script>
+)}
+
+<script
+  define:vars={{
+    locale,
+    copy,
+    requireTurnstile: Boolean(siteKey),
+  }}
+>
+  const root = document.querySelector('[data-email-auth]');
+  if (root instanceof HTMLElement) {
+    const VISITOR_KEY = 'cybercon-email-auth-visitor-v1';
+    const visitorLimit = 4;
+    let lastDomain = '';
+    let lastSelectors = [];
+
+    function showView(name) {
+      root.querySelectorAll('[data-view]').forEach((el) => {
+        if (el instanceof HTMLElement) el.hidden = el.getAttribute('data-view') !== name;
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function readVisitor() {
+      try {
+        const raw = sessionStorage.getItem(VISITOR_KEY);
+        if (!raw) return { day: '', count: 0 };
+        return JSON.parse(raw);
+      } catch {
+        return { day: '', count: 0 };
+      }
+    }
+
+    function bumpVisitor() {
+      const day = new Date().toISOString().slice(0, 10);
+      const cur = readVisitor();
+      const count = cur.day === day ? cur.count + 1 : 1;
+      sessionStorage.setItem(VISITOR_KEY, JSON.stringify({ day, count }));
+    }
+
+    function visitorBlocked() {
+      const day = new Date().toISOString().slice(0, 10);
+      const cur = readVisitor();
+      return cur.day === day && cur.count >= visitorLimit;
+    }
+
+    function getTurnstileToken() {
+      if (!requireTurnstile) return '';
+      const input = root.querySelector('input[name="cf-turnstile-response"]');
+      return input instanceof HTMLInputElement ? input.value.trim() : '';
+    }
+
+    function setError(message) {
+      const el = root.querySelector('[data-ea-error]');
+      if (!(el instanceof HTMLElement)) return;
+      if (!message) {
+        el.hidden = true;
+        el.textContent = '';
+        return;
+      }
+      el.hidden = false;
+      el.textContent = message;
+    }
+
+    function errorFromCode(code) {
+      if (code === 'invalid_domain') return copy.errorDomain;
+      if (code === 'invalid_email') return copy.errorEmail;
+      if (code === 'turnstile') return copy.turnstileError;
+      if (code === 'upstream') return copy.errorUpstream;
+      return copy.errorGeneric;
+    }
+
+    function readSelectors() {
+      const values = [];
+      root.querySelectorAll('[data-ea-selector]').forEach((input) => {
+        if (input instanceof HTMLInputElement && input.value.trim()) values.push(input.value.trim());
+      });
+      return values;
+    }
+
+    function selectorsValid(values) {
+      return values.every((value) => /^[A-Za-z0-9](?:[A-Za-z0-9_-]{0,62})$/.test(value));
+    }
+
+    function protocolItem(item) {
+      const details = Array.isArray(item.details) ? item.details : [];
+      const record = item.record
+        ? `<p class="record-label">${escapeHtml(copy.recordLabel)}</p>
+           <code class="record">${escapeHtml(item.record)}</code>
+           <button type="button" class="text-link copy-btn" data-ea-copy>${escapeHtml(copy.copyRecord)}</button>`
+        : '';
+      const extra = details.length
+        ? `<ul class="detail-list">${details.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`
+        : '';
+      const body = record || extra
+        ? `<details><summary>${escapeHtml(copy.detailsLabel)}</summary>${record}${extra}</details>`
+        : '';
+      return `<li class="proto" data-status="${escapeHtml(item.status || '')}">
+        <div class="proto-head">
+          <span class="proto-name">${escapeHtml(item.name || '')}</span>
+          <span class="proto-status">${escapeHtml(item.statusLabel || '')}</span>
+        </div>
+        <p>${escapeHtml(item.summary || '')}</p>
+        ${body}
+      </li>`;
+    }
+
+    function hostList(values, empty) {
+      if (!values || !values.length) return escapeHtml(empty);
+      return values.map((value) => escapeHtml(value)).join('<br>');
+    }
+
+    function renderResults(result) {
+      const banner = root.querySelector('[data-ea-sample-banner]');
+      if (banner instanceof HTMLElement) banner.hidden = !result.sample;
+
+      const score = root.querySelector('[data-ea-score]');
+      if (score) score.textContent = String(result.score ?? '—');
+      const grade = root.querySelector('[data-ea-grade]');
+      if (grade) grade.textContent = result.grade || '—';
+      const gradeLabel = root.querySelector('[data-ea-grade-label]');
+      if (gradeLabel) gradeLabel.textContent = result.gradeLabel || '';
+      const hero = root.querySelector('[data-ea-score-hero]');
+      if (hero instanceof HTMLElement) hero.dataset.grade = result.grade || '';
+      const domainOut = root.querySelector('[data-ea-domain-out]');
+      if (domainOut) domainOut.textContent = result.domain || '';
+      const summary = root.querySelector('[data-ea-summary]');
+      if (summary) summary.textContent = result.summary || '';
+      const date = root.querySelector('[data-ea-date]');
+      if (date) {
+        const iso = String(result.checkedAt || '').slice(0, 10);
+        date.textContent = iso;
+        date.setAttribute('datetime', iso);
+      }
+
+      const outgoing = root.querySelector('[data-ea-outgoing]');
+      if (outgoing) outgoing.innerHTML = (result.outgoing || []).map(protocolItem).join('');
+      const incoming = root.querySelector('[data-ea-incoming]');
+      if (incoming) incoming.innerHTML = (result.incoming || []).map(protocolItem).join('');
+
+      const dns = result.dns || {};
+      const empty = dns.empty || '—';
+      const dnsEl = root.querySelector('[data-ea-dns]');
+      if (dnsEl) {
+        const mx = (dns.mx || [])
+          .map((row) => `${escapeHtml(row.host)} (${row.priority})`)
+          .join('<br>');
+        dnsEl.innerHTML = [
+          ['A', hostList(dns.a, empty)],
+          ['AAAA', hostList(dns.aaaa, empty)],
+          ['NS', hostList(dns.ns, empty)],
+          ['MX', mx || escapeHtml(empty)],
+        ]
+          .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`)
+          .join('');
+      }
+
+      const sec = dns.dnssec || {};
+      const secEl = root.querySelector('[data-ea-dnssec]');
+      if (secEl) {
+        secEl.innerHTML = [
+          [copy.dnssecRegistrar, sec.registrarLabel || ''],
+          [copy.dnssecNameservers, sec.nameserversLabel || ''],
+          ['DNSSEC', sec.validatedLabel || ''],
+        ]
+          .map(
+            ([label, value]) =>
+              `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`,
+          )
+          .join('');
+      }
+
+      const obs = root.querySelector('[data-ea-obs]');
+      if (obs) {
+        const items = result.observations || [];
+        obs.innerHTML = items.length
+          ? items
+              .map(
+                (item) => `<li>
+                  <p class="obs-title"><span class="sev sev-${escapeHtml(item.severity)}">${escapeHtml(item.severityLabel || '')}</span> ${escapeHtml(item.title || '')}</p>
+                  <p><span class="k">${escapeHtml(copy.impactLabel)}</span> ${escapeHtml(item.impact || '')}</p>
+                  <p><span class="k">${escapeHtml(copy.fixLabel)}</span> ${escapeHtml(item.fix || '')}</p>
+                </li>`,
+              )
+              .join('')
+          : `<li><p>${escapeHtml(result.summary || '')}</p></li>`;
+      }
+
+      const sent = root.querySelector('[data-ea-sent]');
+      if (sent instanceof HTMLElement) sent.hidden = true;
+      const followError = root.querySelector('[data-ea-follow-error]');
+      if (followError instanceof HTMLElement) {
+        followError.hidden = true;
+        followError.textContent = '';
+      }
+    }
+
+    async function runCheck(domain, selectors, sample) {
+      setError('');
+      if (!sample && visitorBlocked()) {
+        const title = root.querySelector('[data-ea-limit-title]');
+        const body = root.querySelector('[data-ea-limit-body]');
+        if (title) title.textContent = copy.limitTitle;
+        if (body) body.textContent = copy.limitBody;
+        showView('limit');
+        return;
+      }
+
+      showView('scanning');
+      const progress = root.querySelector('[data-ea-progress]');
+      const statusEl = root.querySelector('[data-ea-status]');
+      let step = 0;
+      const timer = window.setInterval(() => {
+        step = (step + 1) % copy.statusMessages.length;
+        if (statusEl) statusEl.textContent = copy.statusMessages[step];
+        if (progress instanceof HTMLElement) progress.style.width = `${Math.min(92, 18 + step * 18)}%`;
+      }, 700);
+
+      try {
+        if (requireTurnstile && !sample) {
+          const token = getTurnstileToken();
+          if (!token) {
+            showView('idle');
+            setError(copy.turnstileError);
+            return;
+          }
+        }
+
+        const response = await fetch('/api/email-auth/', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            domain: sample ? undefined : domain,
+            selectors: sample ? undefined : selectors,
+            sample: Boolean(sample),
+            turnstileToken: sample ? undefined : getTurnstileToken(),
+            locale,
+          }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (response.status === 429) {
+          const title = root.querySelector('[data-ea-limit-title]');
+          const body = root.querySelector('[data-ea-limit-body]');
+          const global = payload.code === 'limit_global';
+          if (title) title.textContent = global ? copy.limitGlobalTitle : copy.limitTitle;
+          if (body) body.textContent = global ? copy.limitGlobalBody : copy.limitBody;
+          showView('limit');
+          return;
+        }
+        if (!response.ok || !payload.result) {
+          showView('idle');
+          setError(errorFromCode(payload.code));
+          return;
+        }
+        if (!sample) {
+          bumpVisitor();
+          lastDomain = domain;
+          lastSelectors = selectors;
+        } else {
+          lastDomain = '';
+          lastSelectors = [];
+        }
+        renderResults(payload.result);
+        showView('results');
+      } catch {
+        showView('idle');
+        setError(copy.errorGeneric);
+      } finally {
+        window.clearInterval(timer);
+      }
+    }
+
+    const form = root.querySelector('[data-ea-form]');
+    if (form instanceof HTMLFormElement) {
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const input = root.querySelector('[data-ea-domain]');
+        const domain = input instanceof HTMLInputElement ? input.value.trim() : '';
+        if (!domain) {
+          setError(copy.errorDomain);
+          return;
+        }
+        const selectors = readSelectors();
+        if (!selectorsValid(selectors)) {
+          setError(copy.errorSelector);
+          return;
+        }
+        runCheck(domain, selectors, false);
+      });
+    }
+
+    const add = root.querySelector('[data-ea-add]');
+    const list = root.querySelector('[data-ea-selector-list]');
+    if (add instanceof HTMLButtonElement && list instanceof HTMLElement) {
+      add.addEventListener('click', () => {
+        if (list.querySelectorAll('input').length >= 5) return;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'selector-input';
+        input.setAttribute('data-ea-selector', '');
+        input.placeholder = copy.selectorPlaceholder;
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.setAttribute('aria-label', copy.selectorLabel);
+        list.appendChild(input);
+        input.focus();
+      });
+    }
+
+    const sample = root.querySelector('[data-ea-sample]');
+    if (sample) sample.addEventListener('click', () => runCheck('', [], true));
+
+    root.querySelectorAll('[data-ea-reset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setError('');
+        const domainInput = root.querySelector('[data-ea-domain]');
+        if (domainInput instanceof HTMLInputElement) {
+          domainInput.value = '';
+          domainInput.focus();
+        }
+        showView('idle');
+      });
+    });
+
+    root.addEventListener('click', async (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement) || !target.hasAttribute('data-ea-copy')) return;
+      const code = target.parentElement?.querySelector('code');
+      const text = code?.textContent || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        target.textContent = copy.copied;
+        window.setTimeout(() => {
+          if (target.isConnected) target.textContent = copy.copyRecord;
+        }, 2000);
+      } catch {
+        target.textContent = copy.copyRecord;
+      }
+    });
+
+    const follow = root.querySelector('[data-ea-follow]');
+    if (follow instanceof HTMLFormElement) {
+      follow.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const err = root.querySelector('[data-ea-follow-error]');
+        const input = root.querySelector('[data-ea-email]');
+        const email = input instanceof HTMLInputElement ? input.value.trim() : '';
+        if (!email || !email.includes('@')) {
+          if (err instanceof HTMLElement) {
+            err.hidden = false;
+            err.textContent = copy.errorEmail;
+          }
+          return;
+        }
+        if (!lastDomain) {
+          if (err instanceof HTMLElement) {
+            err.hidden = false;
+            err.textContent = copy.errorGeneric;
+          }
+          return;
+        }
+        try {
+          const response = await fetch('/api/email-auth/', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({
+              intent: 'lead',
+              domain: lastDomain,
+              email,
+              selectors: lastSelectors,
+              turnstileToken: getTurnstileToken(),
+              locale,
+            }),
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (response.status === 429) {
+            if (err instanceof HTMLElement) {
+              err.hidden = false;
+              err.textContent =
+                payload.code === 'limit_global' ? copy.limitGlobalBody : copy.limitBody;
+            }
+            return;
+          }
+          if (!response.ok) {
+            if (err instanceof HTMLElement) {
+              err.hidden = false;
+              err.textContent = errorFromCode(payload.code);
+            }
+            return;
+          }
+          if (err instanceof HTMLElement) err.hidden = true;
+          const sent = root.querySelector('[data-ea-sent]');
+          if (sent instanceof HTMLElement) sent.hidden = false;
+        } catch {
+          if (err instanceof HTMLElement) {
+            err.hidden = false;
+            err.textContent = copy.errorGeneric;
+          }
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .email-auth {
+    --ea-paper: #f7f5f1;
+    --ea-slate: #5b6b7c;
+    background:
+      radial-gradient(ellipse 80% 60% at 12% 0%, rgba(192, 57, 43, 0.18), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 88% 35%, rgba(15, 44, 76, 0.4), transparent 52%),
+      linear-gradient(165deg, #0a1d33 0%, #061424 55%, #0f2c4c 100%);
+    color: var(--white);
+    padding: var(--section-pad-y) 0;
+  }
+
+  .ea-layout {
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  .ea-copy {
+    max-width: 36rem;
+  }
+
+  @media (min-width: 900px) {
+    .ea-layout {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(2rem, 4vw, 3.5rem);
+    }
+
+    .ea-copy {
+      position: sticky;
+      top: 1.5rem;
+    }
+  }
+
+  .eyebrow {
+    font-family: var(--font-heading);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--coral);
+    margin: 0 0 0.75rem;
+  }
+
+  .email-auth h1,
+  .email-auth h2 {
+    font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+    color: var(--white);
+    margin: 0 0 0.75rem;
+    max-width: 18ch;
+  }
+
+  .lede,
+  .guide {
+    color: rgba(247, 245, 241, 0.78);
+    margin: 0;
+    line-height: 1.55;
+  }
+
+  .guide {
+    margin-top: 1rem;
+  }
+
+  .guide a {
+    color: var(--white);
+    font-weight: 600;
+  }
+
+  .panel {
+    background: var(--ea-paper);
+    color: var(--navy);
+    border-radius: 18px;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  }
+
+  .view[hidden] {
+    display: none;
+  }
+
+  .ea-form,
+  .follow-form,
+  .field {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .field label,
+  .selectors legend {
+    font-family: var(--font-heading);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .selectors {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .selector-hint,
+  .disclosure,
+  .scan-hint,
+  .scan-status,
+  .limit-body,
+  .checked {
+    margin: 0;
+    color: var(--ea-slate);
+    font-size: 0.875rem;
+  }
+
+  .auto-chip {
+    justify-self: start;
+    margin: 0;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .field input,
+  .selector-input {
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1.5px solid color-mix(in srgb, var(--border) 55%, transparent);
+    border-radius: var(--radius-md);
+    background: #fff;
+    color: var(--navy);
+  }
+
+  .field input:focus-visible,
+  .selector-input:focus-visible,
+  .text-link:focus-visible,
+  .copy-btn:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+  }
+
+  .form-error {
+    margin: 0;
+    color: var(--coral);
+    font-size: 0.9rem;
+  }
+
+  .text-link,
+  .copy-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 0;
+    justify-self: start;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+
+  .turnstile-wrap {
+    min-height: 65px;
+  }
+
+  .scan-ring {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 3px solid color-mix(in srgb, var(--navy) 18%, transparent);
+    border-top-color: var(--coral);
+    animation: ea-spin 0.9s linear infinite;
+    margin-bottom: 0.75rem;
+  }
+
+  @keyframes ea-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scan-ring { animation: none; }
+  }
+
+  .scan-bar {
+    height: 4px;
+    background: color-mix(in srgb, var(--navy) 12%, transparent);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+  }
+
+  .scan-bar span {
+    display: block;
+    height: 100%;
+    width: 12%;
+    background: var(--coral);
+  }
+
+  .scan-title,
+  .limit-title,
+  .subhead {
+    margin: 1rem 0 0.45rem;
+    font-size: 1.05rem;
+  }
+
+  .sample-banner,
+  .sent {
+    margin: 0 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    background: color-mix(in srgb, var(--coral) 12%, #fff);
+    border-radius: 8px;
+    font-size: 0.875rem;
+  }
+
+  .score-hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.9rem;
+    align-items: center;
+  }
+
+  .score-num {
+    margin: 0;
+    min-width: 4.5rem;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--navy);
+    border-radius: 12px;
+    padding: 0.7rem 0.4rem;
+  }
+
+  .score-hero[data-grade='A'] .score-num,
+  .score-hero[data-grade='B'] .score-num {
+    background: #1f6b4a;
+  }
+
+  .score-hero[data-grade='D'] .score-num,
+  .score-hero[data-grade='F'] .score-num {
+    background: var(--coral);
+  }
+
+  .score-grade,
+  .score-domain,
+  .summary {
+    margin: 0;
+  }
+
+  .score-kicker,
+  .k {
+    color: var(--ea-slate);
+    font-size: 0.8rem;
+  }
+
+  .score-grade {
+    font-family: var(--font-heading);
+    font-weight: 700;
+  }
+
+  .summary {
+    margin-top: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .proto-list,
+  .obs-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .proto,
+  .obs-list li {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+  }
+
+  .proto-head,
+  .obs-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin: 0 0 0.25rem;
+  }
+
+  .proto-name,
+  .obs-title {
+    font-weight: 700;
+  }
+
+  .proto-status {
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .proto[data-status='pass'] .proto-status { color: #1f6b4a; }
+  .proto[data-status='warn'] .proto-status,
+  .proto[data-status='fail'] .proto-status { color: var(--coral); }
+
+  .record {
+    display: block;
+    margin: 0.35rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .detail-list {
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--ea-slate);
+    font-size: 0.875rem;
+  }
+
+  .dns-grid,
+  .dnssec {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+  }
+
+  @media (min-width: 640px) {
+    .dns-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .dns-grid div,
+  .dnssec div {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.65rem 0.75rem;
+  }
+
+  .dns-grid dt,
+  .dnssec dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .dns-grid dd,
+  .dnssec dd {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    word-break: break-word;
+  }
+
+  .sev {
+    display: inline-block;
+    margin-right: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .sev-critical,
+  .sev-high { color: var(--coral); }
+  .sev-medium { color: #8a5a12; }
+  .sev-low { color: var(--ea-slate); }
+
+  .obs-list p { margin: 0.2rem 0; }
+
+  .score-help {
+    margin-top: 0.9rem;
+    font-size: 0.875rem;
+    color: var(--ea-slate);
+  }
+
+  .cta-block {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .cta-lede { margin: 0; font-weight: 600; }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+</style>
+
+<style is:global>
+  /* Rows are built in the browser, so they never receive Astro's scope attribute. */
+  #email-auth .proto-list,
+  #email-auth .obs-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  #email-auth .proto,
+  #email-auth .obs-list li {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+  }
+
+  #email-auth .proto-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin: 0 0 0.25rem;
+    font-weight: 700;
+  }
+
+  #email-auth .obs-title {
+    display: block;
+    margin: 0 0 0.35rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  #email-auth .obs-list .k {
+    display: block;
+    margin-top: 0.55rem;
+    font-weight: 700;
+  }
+
+  #email-auth .proto p,
+  #email-auth .obs-list p {
+    margin: 0.2rem 0;
+  }
+
+  #email-auth .proto-status {
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  #email-auth .proto[data-status='pass'] .proto-status { color: #1f6b4a; }
+  #email-auth .proto[data-status='warn'] .proto-status,
+  #email-auth .proto[data-status='fail'] .proto-status { color: var(--coral); }
+
+  #email-auth .record-label {
+    margin: 0.45rem 0 0.15rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  #email-auth .record {
+    display: block;
+    margin: 0.35rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #email-auth .copy-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  #email-auth .detail-list {
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+    color: #5b6b7c;
+    font-size: 0.875rem;
+  }
+
+  #email-auth .dns-grid,
+  #email-auth .dnssec {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+  }
+
+  @media (min-width: 640px) {
+    #email-auth .dns-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  #email-auth .dns-grid div,
+  #email-auth .dnssec div {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.65rem 0.75rem;
+  }
+
+  #email-auth .dns-grid dt,
+  #email-auth .dnssec dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  #email-auth .dns-grid dd,
+  #email-auth .dnssec dd {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    word-break: break-word;
+  }
+
+  #email-auth .sev {
+    display: inline-block;
+    margin-right: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  #email-auth .sev-critical,
+  #email-auth .sev-high { color: var(--coral); }
+  #email-auth .sev-medium { color: #8a5a12; }
+  #email-auth .sev-low { color: #5b6b7c; }
+</style>

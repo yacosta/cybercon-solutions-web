@@ -2,6 +2,7 @@
 title: 'Seguridad de endpoints más allá del dispositivo'
 description: 'Los atacantes inician sesión con credenciales robadas, no con malware. Identidad, MFA, EDR/XDR y monitoreo 24/7 frente a antivirus solo en el endpoint.'
 pubDate: 2026-08-07
+updatedDate: 2026-12-04
 banner: cybersecurity-lock
 bannerAlt:
   en: 'Digital padlock and circuit-style security imagery representing layered cybersecurity controls'
@@ -119,7 +120,7 @@ El perímetro no desapareció: se movió. Ahora es la página de inicio de sesi�
 
 Ese es el estándar que sostenemos en nuestros [servicios de ciberseguridad](/es/services/cybersecurity/): disciplina de nivel empresarial, dimensionada y cotizada para los pequeños negocios y las organizaciones sin fines de lucro que mantienen en marcha el Sur de Florida — incluidas las partes que se movieron más allá del endpoint.
 
-¿Curioso dónde estás ahora mismo? Corre nuestra [revisión gratuita de seguridad del dominio](/es/services/web-design-development/#site-check) — SPF, DKIM, DMARC, SSL, higiene DNS y exposición a filtraciones de tu dominio, con puntaje en unos sesenta segundos. O, si prefieres empezar con el panorama del negocio, [agenda una revisión gratuita de costo y riesgo de 20 minutos](/es/assessment/) y sal sabiendo exactamente qué cubre tu stack tecnológico actual, qué no, y cuánto vale ese vacío.
+¿Curioso dónde estás ahora mismo? Corre la [revisión gratuita de DNS del correo](/es/services/cybersecurity/#email-auth) para SPF, DKIM y DMARC, o la [revisión de filtraciones](/es/services/cybersecurity/#breach-check) para la exposición conocida de un correo de trabajo. O, si prefieres empezar con el panorama del negocio, [agenda una revisión gratuita de costo y riesgo de 20 minutos](/es/assessment/) y sal sabiendo exactamente qué cubre tu stack tecnológico actual, qué no, y cuánto vale ese vacío.
 
 ## Fuentes
 

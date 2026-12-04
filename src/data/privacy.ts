@@ -22,8 +22,8 @@ export const privacyContent = {
     title: 'Privacy & Cookie Policy',
     eyebrow: 'Legal',
     /** ISO date for JSON-LD dateModified (keep in sync with lastUpdated copy). */
-    dateModified: '2026-12-01',
-    lastUpdated: 'Last updated: December 1, 2026',
+    dateModified: '2026-12-04',
+    lastUpdated: 'Last updated: December 4, 2026',
     intro:
       'This policy explains what information CYBERCON SOLUTIONS collects when you use this website, how we use and protect it, the cookies and similar technologies we use, and the choices and rights you have. Analytics and marketing tools stay off until you opt in. You can reject them and keep using the site. If your browser sends Global Privacy Control, we treat that as a rejection of those tools.',
     controllerHeading: 'Who is responsible for your data',
@@ -35,7 +35,7 @@ export const privacyContent = {
         blocks: [
           {
             sub: 'Information you give us',
-            body: 'When you submit the assessment or contact form, we collect the full name, work email, and (when provided) company name and message. When you use the free breach check, we collect the work email you enter so we can look up known breaches and follow up. When you complete the free AI security readiness check and choose to send your result, we collect your name, company, work email, and the readiness score and answers so we can follow up. We use these only to respond to your request and to contact you about the services you asked about.',
+            body: 'When you submit the assessment or contact form, we collect the full name, work email, and (when provided) company name and message. When you use the free breach check, we collect the work email you enter so we can look up known breaches and follow up. When you run the free email DNS check, we look up public DNS for the domain you enter. We do not ask for a mailbox password. If you also leave a work email, we store that address with the domain and the score so we can follow up. When you complete the free AI security readiness check and choose to send your result, we collect your name, company, work email, and the readiness score and answers so we can follow up. We use these only to respond to your request and to contact you about the services you asked about.',
           },
           {
             sub: 'Information collected automatically',
@@ -51,7 +51,7 @@ export const privacyContent = {
           rows: [
             [
               'Cloudflare Turnstile (Cloudflare, Inc.)',
-              'Human verification on the assessment, contact, site-check, breach-check, and AI readiness forms, and in chat after repeated messages. The script is challenges.cloudflare.com/turnstile/v0/api.js. This site’s code does not set a first-party Turnstile cookie. Cloudflare documents a __cf_bm bot cookie that expires after 30 minutes of inactivity. A cf_clearance cookie is issued only if Turnstile pre-clearance is enabled; that switch is not in this repository and Cloudflare’s default is off.',
+              'Human verification on the assessment, contact, site-check, breach-check, email DNS, and AI readiness forms, and in chat after repeated messages. The script is challenges.cloudflare.com/turnstile/v0/api.js. This site’s code does not set a first-party Turnstile cookie. Cloudflare documents a __cf_bm bot cookie that expires after 30 minutes of inactivity. A cf_clearance cookie is issued only if Turnstile pre-clearance is enabled; that switch is not in this repository and Cloudflare’s default is off.',
               'Strictly necessary',
               '30 minutes of inactivity for __cf_bm, when Cloudflare sets it',
             ],
@@ -121,7 +121,7 @@ export const privacyContent = {
       {
         heading: '6. How we use your information',
         list: [
-          'To respond to your assessment, contact, breach-check, site-check, or readiness request and to communicate with you about our services.',
+          'To respond to your assessment, contact, breach-check, email DNS check, site-check, or readiness request and to communicate with you about our services.',
           'To keep the website secure and prevent spam and abuse.',
           'With your analytics choice, to measure and improve site performance and content.',
           'With your marketing choice, to identify companies (and individuals in the United States, when Apollo’s tracker does so) who use the site so we can follow up about our services.',
@@ -141,9 +141,10 @@ export const privacyContent = {
         heading: '8. Sharing and service providers',
         body: 'We do not sell or rent your personal information. We share it only with service providers who process it on our behalf:',
         list: [
-          'Attio — our CRM. Stores an assessment, contact, site-check, breach-check, readiness, or chat request (when an email is present) as a person and company so we can follow up. A chat transcript is included only in that case.',
-          'Web3Forms — may deliver a form, breach-check, site-check, readiness, or chat lead to us by email when that key is set.',
+          'Attio — our CRM. Stores an assessment, contact, site-check, breach-check, email DNS check, readiness, or chat request (when an email is present) as a person and company so we can follow up. A chat transcript is included only in that case.',
+          'Web3Forms — may deliver a form, breach-check, email DNS check, site-check, readiness, or chat lead to us by email when that key is set.',
           'Have I Been Pwned — when you use the free breach check, we send the email address you enter to Have I Been Pwned’s API to look up known data breaches. We do not send passwords.',
+          'Cloudflare DNS — when you use the free email DNS check, we send the domain name to Cloudflare’s public resolver (cloudflare-dns.com) to read DNS records. If an MTA-STS policy is published, we also fetch the policy file on that domain’s mta-sts host.',
           'Cloudflare — website hosting (Cloudflare Workers), bot protection (Turnstile), and CDN.',
           'Auth0 — authentication for the client area.',
           'Google — analytics, only if you allow analytics. Chat replies use Google Gemini when that key is the one configured.',
@@ -182,8 +183,8 @@ export const privacyContent = {
       'Cómo Cybercon Solutions recopila, usa y protege tu información. Categorías de cookies, analítica y marketing, Control Global de Privacidad y tus derechos.',
     title: 'Política de Privacidad y Cookies',
     eyebrow: 'Legal',
-    dateModified: '2026-12-01',
-    lastUpdated: 'Última actualización: 1 de diciembre de 2026',
+    dateModified: '2026-12-04',
+    lastUpdated: 'Última actualización: 4 de diciembre de 2026',
     intro:
       'Esta política explica qué información recopila CYBERCON SOLUTIONS cuando usas este sitio, cómo la usamos y protegemos, las cookies y tecnologías similares que empleamos, y las opciones y derechos que tienes. La analítica y el marketing permanecen desactivados hasta que los aceptes. Puedes rechazarlos y seguir usando el sitio. Si tu navegador envía la señal de Control Global de Privacidad, la tratamos como un rechazo de esas herramientas.',
     controllerHeading: 'Quién es responsable de tus datos',
@@ -195,7 +196,7 @@ export const privacyContent = {
         blocks: [
           {
             sub: 'Información que nos das',
-            body: 'Cuando envías el formulario de evaluación o de contacto, recopilamos el nombre completo, el correo de trabajo y (si los indicas) el nombre de la empresa y el mensaje. Cuando usas la revisión gratuita de filtraciones, recopilamos el correo de trabajo que ingresas para consultar filtraciones conocidas y dar seguimiento. Cuando completas la revisión gratuita de preparación en seguridad de IA y eliges enviar tu resultado, recopilamos tu nombre, empresa, correo de trabajo y la puntuación y respuestas de preparación para dar seguimiento. Los usamos solo para responder a tu solicitud y contactarte sobre los servicios que pediste.',
+            body: 'Cuando envías el formulario de evaluación o de contacto, recopilamos el nombre completo, el correo de trabajo y (si los indicas) el nombre de la empresa y el mensaje. Cuando usas la revisión gratuita de filtraciones, recopilamos el correo de trabajo que ingresas para consultar filtraciones conocidas y dar seguimiento. Cuando corres la revisión gratuita de DNS del correo, consultamos el DNS público del dominio que ingresas. No pedimos la contraseña del buzón. Si además dejas un correo de trabajo, guardamos esa dirección con el dominio y el puntaje para dar seguimiento. Cuando completas la revisión gratuita de preparación en seguridad de IA y eliges enviar tu resultado, recopilamos tu nombre, empresa, correo de trabajo y la puntuación y respuestas de preparación para dar seguimiento. Los usamos solo para responder a tu solicitud y contactarte sobre los servicios que pediste.',
           },
           {
             sub: 'Información recopilada automáticamente',
@@ -211,7 +212,7 @@ export const privacyContent = {
           rows: [
             [
               'Cloudflare Turnstile (Cloudflare, Inc.)',
-              'Verificación humana en los formularios de evaluación, contacto, revisión del sitio, filtraciones y preparación de IA, y en el chat después de varios mensajes. El script es challenges.cloudflare.com/turnstile/v0/api.js. El código de este sitio no crea una cookie propia de Turnstile. Cloudflare documenta una cookie antibots __cf_bm que caduca tras 30 minutos de inactividad. La cookie cf_clearance solo se emite si la preautorización de Turnstile está activa; ese ajuste no está en este repositorio y el valor predeterminado de Cloudflare es desactivado.',
+              'Verificación humana en los formularios de evaluación, contacto, revisión del sitio, filtraciones, DNS del correo y preparación de IA, y en el chat después de varios mensajes. El script es challenges.cloudflare.com/turnstile/v0/api.js. El código de este sitio no crea una cookie propia de Turnstile. Cloudflare documenta una cookie antibots __cf_bm que caduca tras 30 minutos de inactividad. La cookie cf_clearance solo se emite si la preautorización de Turnstile está activa; ese ajuste no está en este repositorio y el valor predeterminado de Cloudflare es desactivado.',
               'Estrictamente necesarias',
               '30 minutos de inactividad para __cf_bm, cuando Cloudflare la crea',
             ],
@@ -281,7 +282,7 @@ export const privacyContent = {
       {
         heading: '6. Cómo usamos tu información',
         list: [
-          'Para responder a tu solicitud de evaluación, contacto, filtraciones, revisión del sitio o preparación, y comunicarnos contigo sobre nuestros servicios.',
+          'Para responder a tu solicitud de evaluación, contacto, filtraciones, DNS del correo, revisión del sitio o preparación, y comunicarnos contigo sobre nuestros servicios.',
           'Para mantener el sitio seguro y prevenir spam y abusos.',
           'Con tu elección de analítica, para medir y mejorar el rendimiento y el contenido del sitio.',
           'Con tu elección de marketing, para identificar empresas (y personas en Estados Unidos, cuando el rastreador de Apollo lo hace) que usan el sitio y dar seguimiento sobre nuestros servicios.',
@@ -301,9 +302,10 @@ export const privacyContent = {
         heading: '8. Compartir datos y proveedores',
         body: 'No vendemos ni alquilamos tu información personal. Solo la compartimos con proveedores que la procesan en nuestro nombre:',
         list: [
-          'Attio — nuestro CRM. Guarda una solicitud de evaluación, contacto, revisión del sitio, filtraciones, preparación o chat (cuando hay un correo) como persona y empresa para el seguimiento. La transcripción del chat se incluye solo en ese caso.',
-          'Web3Forms — puede entregarnos por correo un formulario, una revisión de filtraciones, del sitio, de preparación o un lead del chat cuando esa clave está configurada.',
+          'Attio — nuestro CRM. Guarda una solicitud de evaluación, contacto, revisión del sitio, filtraciones, DNS del correo, preparación o chat (cuando hay un correo) como persona y empresa para el seguimiento. La transcripción del chat se incluye solo en ese caso.',
+          'Web3Forms — puede entregarnos por correo un formulario, una revisión de filtraciones, de DNS del correo, del sitio, de preparación o un lead del chat cuando esa clave está configurada.',
           'Have I Been Pwned — cuando usas la revisión gratuita de filtraciones, enviamos el correo que ingresas a la API de Have I Been Pwned para consultar filtraciones conocidas. No enviamos contraseñas.',
+          'DNS de Cloudflare — cuando usas la revisión gratuita de DNS del correo, enviamos el dominio al resolver público de Cloudflare (cloudflare-dns.com) para leer registros DNS. Si hay una política MTA-STS, también pedimos el archivo de política en el host mta-sts de ese dominio.',
           'Cloudflare — alojamiento (Cloudflare Workers), protección antibots (Turnstile) y CDN.',
           'Auth0 — autenticación del área de clientes.',
           'Google — analítica, solo si permites la analítica. Las respuestas del chat usan Google Gemini cuando esa es la clave configurada.',

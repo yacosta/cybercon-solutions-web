@@ -10,7 +10,7 @@ export type ChatMessage = {
   content: string;
 };
 
-export type ChatCtaId = 'assessment' | 'site-check' | 'breach-check' | 'contact' | 'call';
+export type ChatCtaId = 'assessment' | 'site-check' | 'breach-check' | 'email-auth' | 'contact' | 'call';
 
 export type ChatCta = {
   id: ChatCtaId;
@@ -128,6 +128,7 @@ function intentCtas(userMessage: string, reply: string): ChatCtaId[] {
   };
 
   if (/site check|website check|revisi[oó]n.*(sitio|web)|#site-check/.test(blob)) push('site-check');
+  if (/dmarc|spf|dkim|bimi|mta-sts|tls-rpt|email auth|dns del correo|#email-auth/.test(blob)) push('email-auth');
   if (/breach|filtraci[oó]n|hibp|#breach-check/.test(blob)) push('breach-check');
   if (/assess|evaluaci[oó]n|pric|cost|precio|cu[aá]nto|quote|budget/.test(blob)) push('assessment');
   if (/call|phone|llamar|tel[eé]fono/.test(blob)) push('call');
@@ -145,6 +146,7 @@ export function resolveCtas(locale: 'en' | 'es', ids: ChatCtaId[]): ChatCta[] {
           assessment: 'Reservar evaluación gratuita',
           'site-check': 'Revisión gratuita del sitio',
           'breach-check': 'Revisión de filtraciones',
+          'email-auth': 'Revisar el DNS del correo',
           contact: 'Contactar',
           call: 'Llamar',
         }
@@ -152,6 +154,7 @@ export function resolveCtas(locale: 'en' | 'es', ids: ChatCtaId[]): ChatCta[] {
           assessment: 'Book free assessment',
           'site-check': 'Run free site check',
           'breach-check': 'Run breach check',
+          'email-auth': 'Check email DNS',
           contact: 'Contact us',
           call: 'Call us',
         };
@@ -160,6 +163,7 @@ export function resolveCtas(locale: 'en' | 'es', ids: ChatCtaId[]): ChatCta[] {
     assessment: `${prefix}/assessment/`,
     'site-check': `${prefix}/services/web-design-development/#site-check`,
     'breach-check': `${prefix}/services/cybersecurity/#breach-check`,
+    'email-auth': `${prefix}/services/cybersecurity/#email-auth`,
     contact: `${prefix}/contact/`,
     call: 'tel:+17543009786',
   };

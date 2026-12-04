@@ -193,6 +193,15 @@ These came out of the commercial-readiness overhaul (fake-success forms, thin lo
 - Every page states the mailing-PMB/no-visits distinction near the FAQ or footer area (not just in JSON-LD).
 - New cities need non-slash + `.html` **301**s in `public/_redirects` (see the block near other `/services/managed-it/*` rules) and a visible breadcrumb nav (Home → Managed IT → City) in addition to the `breadcrumbs` prop passed to `BaseLayout` for `BreadcrumbList` JSON-LD.
 
+## Email DNS check
+
+The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/email-auth/`) reads public DNS only.
+
+- DKIM “not found” means none of the selectors we queried published a key. Do not rewrite that as proof the domain has no DKIM.
+- Do not send the lookup to a third-party DMARC vendor. The resolver is Cloudflare DNS (`cloudflare-dns.com`).
+- Do not claim the score is a penetration test or that publishing the missing records alone stops phishing of real mailboxes.
+- The follow-up (`intent: lead`) re-reads DNS and writes the CRM. Check the email-DNS daily cap and `checkFormRateLimits` before either, and increment both only after a successful read. Do not return `{ ok: true }` ahead of those checks.
+
 ## Checklist before finishing UI/perf/SEO work
 
 - [ ] No generic repeated link labels (“Learn more”) without topic names
@@ -229,6 +238,7 @@ These came out of the commercial-readiness overhaul (fake-success forms, thin lo
 - [ ] `/es/client/` exists as a 1:1 noindex Spanish client area; Auth0 login/logout stay `/client/login` and `/client/logout`
 - [ ] Middleware 503s `/es/client` without Auth0 (Spanish body OK); unauthenticated users go to `/client/login`
 - [ ] SiteCheck maps email/domain API errors via `code` or EN+ES strings, not English-only exact match
+- [ ] Email DNS check still reports DKIM absence only for the selectors it queried, and still uses Cloudflare DNS rather than a third-party DMARC API
 - [ ] `public/sitemap.txt` is one canonical URL per line, matches the XML sitemap locs, and is linked from `robots.txt` as `text/plain`
 - [ ] `dist/client/sitemap.xml` exists after build (copy of sitemap-index) and is declared in `robots.txt`
 - [ ] Cooper City / Davie / Broward local pages are linked from the footer Areas column (not plain text only)
@@ -256,6 +266,7 @@ These came out of the commercial-readiness overhaul (fake-success forms, thin lo
 | Lead delivery fail-closed | `src/lib/lead-delivery.ts`, `src/pages/api/assessment.ts`, `src/pages/api/contact.ts`, `src/lib/form-rate-limit.ts` |
 | Local landing pages | `src/data/local-pages.ts`, `src/components/LocalManagedItPage.astro`, `src/pages/services/managed-it/{cooper-city,davie,broward-county}/`, ES mirrors under `src/pages/es/services/managed-it/` |
 | Health checks | `src/pages/api/health.ts` (public, minimal), `src/pages/api/health/detail.ts` (authenticated) |
+| Email DNS check | `src/lib/email-auth/`, `src/pages/api/email-auth.ts`, `EmailAuthCheck.astro`, `#email-auth` on the cybersecurity page |
 | Client-area auth fail-closed | `src/middleware.ts`, `src/lib/auth0.ts`, `src/components/ClientPage.astro`, `src/pages/client/`, `src/pages/es/client/` |
 | CI smoke checks | `scripts/ci-smoke-checks.mjs`, `.github/workflows/ci.yml` |
 | SEO length + verify | `scripts/seo-lengths.mjs`, `scripts/seo-verify.mjs`, `scripts/apply-sitemap-lastmod.mjs`, `scripts/update-lastmod.mjs`, `src/data/lastmod.json` |

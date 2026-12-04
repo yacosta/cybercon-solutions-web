@@ -2,6 +2,7 @@
 title: 'Email Security with SPF, DKIM, and DMARC'
 description: 'Microsoft 365 alone is not email authentication. A practical mid-market guide to SPF, DKIM, and DMARC that stops domain spoofing.'
 pubDate: 2026-08-10
+updatedDate: 2026-12-04
 banner: cybersecurity-lock
 bannerAlt:
   en: 'Digital padlock and circuit-style security imagery representing layered cybersecurity controls'
@@ -16,7 +17,7 @@ Most mid-market organizations still treat this as a niche technical issue. It is
 
 This guide is the practical version. Not a standards reading group. Not an enterprise program with a twelve-person email security team. A clear picture of what each control does, why “we turned something on in Microsoft” is not the same as enforcement, how organizations break their own mail while trying to fix this, and a sequence Cybercon uses with South Florida and mid-market teams that need spoofing resistance without breaking legitimate senders.
 
-If you already ran our free [domain security snapshot](/services/web-design-development/#site-check) and saw red or yellow on SPF, DKIM, or DMARC, this is the article that explains what those scores are trying to tell you — and what to do next.
+If you already ran our free [email DNS check](/services/cybersecurity/#email-auth) and saw a gap on SPF, DKIM, or DMARC, this is the article that explains what those results are trying to tell you — and what to do next.
 
 ## The uncomfortable truth: your domain can be worn like a costume
 
@@ -155,7 +156,7 @@ Here is a sequence sized for teams without a dedicated email authentication engi
 - Pull current DNS for SPF/DKIM/DMARC. Screenshot it. You will want the before picture.
 - Identify owners: who can change DNS, who owns Microsoft 365 / Google admin, who owns marketing tools.
 
-If you want a fast external read, use the [domain security snapshot](/services/web-design-development/#site-check). Then validate with your own DNS and admin centers — tools are a starting point, not a substitute for tenant reality.
+If you want a fast external read, use the [email DNS check](/services/cybersecurity/#email-auth). Then validate with your own DNS and admin centers — tools are a starting point, not a substitute for tenant reality.
 
 ### Weeks 2–3: Fix sending foundations
 
@@ -235,7 +236,7 @@ That is enough for most boards. The rest is execution.
 
 Do not wait for a perfect inventory fairy tale. Start the monitor policy, learn from reports, enforce when the graph is boring.
 
-Curious what outsiders can already see on your domain? Run the free [domain security snapshot](/services/web-design-development/#site-check) for SPF, DKIM, DMARC, SSL, DNS hygiene, and breach exposure. If you want a human to turn the findings into an enforcement plan that will not break month-end, [book a free 20-minute cost-and-risk review](/assessment/).
+Curious what outsiders can already see on your domain? Run the free [email DNS check](/services/cybersecurity/#email-auth) for DMARC, SPF, DKIM, BIMI, MTA-STS, and TLS-RPT. If you want a human to turn the findings into an enforcement plan that will not break month-end, [book a free 20-minute cost-and-risk review](/assessment/).
 
 Your logo should not be a costume anyone can wear in someone else’s inbox.
 

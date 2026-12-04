@@ -15,6 +15,7 @@ Production should serve this Astro Worker (`cybercon-solutions-web`), not the ol
 - EN / ES homepage with full-bleed hero video (server racks), assessment form + Turnstile
 - Free lite website check on Web Design & Development (`/services/web-design-development/#site-check`, short URL `/site-check/` redirects) → `/api/site-check` — surface teaser (live fetch, BuiltWith, Gemini/OpenAI/Anthropic or heuristic) that surfaces one finding and CTAs to call / book a deeper assessment; Attio lead capture
 - Free lite breach check on Cybersecurity (`/services/cybersecurity/#breach-check`, short URL `/breach-check/` redirects) → `/api/breach-check` — Have I Been Pwned email exposure snapshot + assessment CTA; Attio lead capture
+- Free email DNS check on Cybersecurity (`/services/cybersecurity/#email-auth`, short URL `/email-auth/` redirects) → `/api/email-auth` — public DMARC, SPF, DKIM, BIMI, MTA-STS, and TLS-RPT score via Cloudflare DNS; optional work-email follow-up to Attio
 - Lead-assist chat widget sitewide → `/api/chat` — rotating AI guides (**Sophia**, **Luci**, **Gabriella**, **Angel**) with headshots; in-widget language toggle; allowlisted Cybercon knowledge (Gemini/OpenAI/Anthropic or FAQ fallback); CTA chips to assessment / site check / contact; optional Attio lead when a work email appears
 - Privacy & Cookie Policy (`/privacy/`, `/es/privacy/`) + consent banner with separate analytics and marketing opt-in (`cybercon_consent` / `cybercon-consent-v2`)
 - Google Analytics loads only after analytics consent; Apollo.io loads only after marketing consent. Consent Mode v2 defaults to denied. Global Privacy Control rejects both unless the visitor already chose.
@@ -182,6 +183,8 @@ Set these on the **Worker** `cybercon-solutions-web` (not GitHub Actions secrets
 | `HIBP_API_KEY` | For breach check | Have I Been Pwned API v3 key (Secret) — https://haveibeenpwned.com/API/Key |
 | `BREACH_CHECK_IP_DAILY_LIMIT` | Optional | Soft per-IP daily cap (default `2`) |
 | `BREACH_CHECK_GLOBAL_DAILY_LIMIT` | Optional | Soft global daily cap (default `25`) |
+| `EMAIL_AUTH_IP_DAILY_LIMIT` | Optional | Soft per-IP daily cap for the email DNS check (default `8`) |
+| `EMAIL_AUTH_GLOBAL_DAILY_LIMIT` | Optional | Soft global daily cap for the email DNS check (default `80`) |
 
 Optional build variable: `NODE_VERSION=22`.
 

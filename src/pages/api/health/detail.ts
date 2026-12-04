@@ -65,6 +65,9 @@ export const GET: APIRoute = async ({ request, url }) => {
     breachCheck: {
       hibp: Boolean(runtimeEnv('HIBP_API_KEY')),
     },
+    emailAuth: {
+      resolver: 'cloudflare-dns',
+    },
     chat: {
       aiProvider: chatAi.provider,
       gemini: chatAi.gemini,
