@@ -148,7 +148,23 @@ const authMiddleware = defineMiddleware(async (context, next) => {
   return next();
 });
 
-export const onRequest = sequence(markdownMiddleware, authMiddleware);
+const mtaStsHost = 'mta-sts.cybercon-solutions.com';
+
+/** The policy file is a static asset. Every other path on that host stays off the marketing site. */
+const mtaStsMiddleware = defineMiddleware(async (context, next) => {
+  if (context.url.hostname !== mtaStsHost) return next();
+  if (context.url.pathname === '/.well-known/mta-sts.txt') return next();
+  return new Response('Not found\n', {
+    status: 404,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex',
+    },
+  });
+});
+
+export const onRequest = sequence(mtaStsMiddleware, markdownMiddleware, authMiddleware);
 
 declare namespace App {
   interface Locals {

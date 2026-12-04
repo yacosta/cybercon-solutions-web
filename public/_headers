@@ -16,6 +16,11 @@
   Content-Type: application/json; charset=utf-8
   Cache-Control: public, max-age=86400
 
+# RFC 8461 policy. Served on every hostname; SMTP clients fetch it on mta-sts.
+/.well-known/mta-sts.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300
+
 /llms.txt
   Content-Type: text/plain; charset=utf-8
 
