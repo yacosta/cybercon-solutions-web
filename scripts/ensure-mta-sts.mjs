@@ -2,12 +2,13 @@
 /**
  * Publish MTA-STS for cybercon-solutions.com after a Worker deploy.
  *
- * The policy file is public/.well-known/mta-sts.txt (same MX hosts as Proton).
- * This script attaches mta-sts.cybercon-solutions.com to the Worker and writes:
- *   _mta-sts TXT   v=STSv1; id=<STS_ID>
- *   _smtp._tls TXT v=TLSRPTv1; rua=mailto:info@cybercon-solutions.com
+ * The Worker proxies https://mta-sts.protonmail.ch/.well-known/mta-sts.txt.
+ * This script attaches mta-sts.cybercon-solutions.com and writes:
+ *   _mta-sts CNAME _mta-sts.protonmail.ch
+ *   _smtp._tls TXT v=TLSRPTv1; rua=mailto:info@…,https://reports.proton.me/reports/smtptls
  *
- * Bump STS_ID when the policy file changes. Does not replace other Worker domains.
+ * The CNAME follows Proton's policy id, so it does not need a bump when Proton rotates.
+ * Does not replace other Worker domains.
  *
  * Env (GitHub deploy already sets these):
  *   CLOUDFLARE_API_TOKEN   Workers custom domain + zone DNS
@@ -23,13 +24,12 @@ const ZONE_ID = (process.env.CLOUDFLARE_ZONE_ID || '41a145bf2688a227f9e321a31055
 const ACCOUNT_ID = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
 const SERVICE = 'cybercon-solutions-web';
 const HOST = 'mta-sts.cybercon-solutions.com';
-const STS_ID = '20261204160000';
-const STS_TXT = `v=STSv1; id=${STS_ID}`;
-const TLS_RPT = 'v=TLSRPTv1; rua=mailto:info@cybercon-solutions.com';
+const TLS_RPT =
+  'v=TLSRPTv1; rua=mailto:info@cybercon-solutions.com,https://reports.proton.me/reports/smtptls';
 
-const TXT_RECORDS = [
-  { name: '_mta-sts.cybercon-solutions.com', content: STS_TXT },
-  { name: '_smtp._tls.cybercon-solutions.com', content: TLS_RPT },
+const DNS_RECORDS = [
+  { type: 'CNAME', name: '_mta-sts.cybercon-solutions.com', content: '_mta-sts.protonmail.ch' },
+  { type: 'TXT', name: '_smtp._tls.cybercon-solutions.com', content: TLS_RPT },
 ];
 
 function tokens() {
@@ -104,44 +104,45 @@ async function attachHost(token) {
   console.log(`Attached custom domain: ${HOST}`);
 }
 
-async function upsertTxt(token, name, content) {
-  const query = new URLSearchParams({ type: 'TXT', name });
+async function upsertRecord(token, type, name, content) {
+  const query = new URLSearchParams({ type, name });
   const listed = await cf(token, 'GET', `/zones/${ZONE_ID}/dns_records?${query}`);
   if (!listed.json?.success) {
-    return { ok: false, error: `List TXT ${name} failed (${listed.status}): ${apiError(listed.json)}` };
+    return { ok: false, error: `List ${type} ${name} failed (${listed.status}): ${apiError(listed.json)}` };
   }
   const rows = listed.json.result || [];
-  const match = rows.find((row) => (row.content || '').replace(/^"|"$/g, '') === content);
+  const normalized = (value) => String(value || '').replace(/^"|"$/g, '').replace(/\.$/, '');
+  const match = rows.find((row) => normalized(row.content) === normalized(content));
   if (match) {
-    console.log(`TXT already set: ${name}`);
+    console.log(`${type} already set: ${name}`);
     return { ok: true };
   }
   if (rows.length > 1) {
-    return { ok: false, error: `${name} has ${rows.length} TXT records. Leaving them unchanged.` };
+    return { ok: false, error: `${name} has ${rows.length} ${type} records. Leaving them unchanged.` };
   }
   if (rows.length === 1) {
     const updated = await cf(token, 'PATCH', `/zones/${ZONE_ID}/dns_records/${rows[0].id}`, {
-      type: 'TXT',
+      type,
       name,
       content,
       ttl: 3600,
     });
     if (!updated.json?.success) {
-      return { ok: false, error: `Update TXT ${name} failed (${updated.status}): ${apiError(updated.json)}` };
+      return { ok: false, error: `Update ${type} ${name} failed (${updated.status}): ${apiError(updated.json)}` };
     }
-    console.log(`Updated TXT: ${name}`);
+    console.log(`Updated ${type}: ${name}`);
     return { ok: true };
   }
   const created = await cf(token, 'POST', `/zones/${ZONE_ID}/dns_records`, {
-    type: 'TXT',
+    type,
     name,
     content,
     ttl: 3600,
   });
   if (!created.json?.success) {
-    return { ok: false, error: `Create TXT ${name} failed (${created.status}): ${apiError(created.json)}` };
+    return { ok: false, error: `Create ${type} ${name} failed (${created.status}): ${apiError(created.json)}` };
   }
-  console.log(`Created TXT: ${name}`);
+  console.log(`Created ${type}: ${name}`);
   return { ok: true };
 }
 
@@ -149,42 +150,42 @@ function dnsEditForbidden(error) {
   return /403|10000|Authentication error/.test(error);
 }
 
-async function upsertTxtWithFallback(name, content) {
+async function upsertWithFallback(type, name, content) {
   const errors = [];
   for (const { source, token } of tokens()) {
-    const result = await upsertTxt(token, name, content);
+    const result = await upsertRecord(token, type, name, content);
     if (result.ok) return 'written';
     errors.push(`${source}: ${result.error}`);
   }
   if (errors.length > 0 && errors.every(dnsEditForbidden)) {
-    console.warn(`Zone DNS edit is not on the deploy token. Add this TXT in the Cloudflare dashboard:`);
+    console.warn(`Zone DNS edit is not on the deploy token. Add this ${type} in the Cloudflare dashboard:`);
     console.warn(`  ${name}  ${content}`);
     return 'manual';
   }
-  throw new Error(errors.join('\n') || `No token could write TXT ${name}`);
+  throw new Error(errors.join('\n') || `No token could write ${type} ${name}`);
 }
 
 const available = tokens();
 if (available.length === 0) {
   console.error('No Cloudflare token set. Publish these records by hand:');
   console.error(`  ${HOST}  custom domain on Worker ${SERVICE}`);
-  for (const row of TXT_RECORDS) console.error(`  TXT ${row.name}  ${row.content}`);
+  for (const row of DNS_RECORDS) console.error(`  ${row.type} ${row.name}  ${row.content}`);
   process.exit(1);
 }
 
 try {
   await attachHost(available[0].token);
   const outcomes = [];
-  for (const row of TXT_RECORDS) {
-    outcomes.push(await upsertTxtWithFallback(row.name, row.content));
+  for (const row of DNS_RECORDS) {
+    outcomes.push(await upsertWithFallback(row.type, row.name, row.content));
   }
   if (outcomes.includes('manual')) {
-    console.warn('MTA-STS stays off until the _mta-sts TXT exists.');
+    console.warn('MTA-STS stays off until the _mta-sts CNAME exists. Delete a TXT at that name first if one is present.');
   }
 } catch (err) {
   console.error(err instanceof Error ? err.message : err);
   console.error('Records still required:');
   console.error(`  ${HOST}  custom domain on Worker ${SERVICE}`);
-  for (const row of TXT_RECORDS) console.error(`  TXT ${row.name}  ${row.content}`);
+  for (const row of DNS_RECORDS) console.error(`  ${row.type} ${row.name}  ${row.content}`);
   process.exit(1);
 }
