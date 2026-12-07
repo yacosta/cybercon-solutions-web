@@ -254,13 +254,21 @@ import {
           return existing;
         }
       } catch (e) {}
-      var id =
-        window.crypto && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) {
-              var n = (Math.random() * 16) | 0;
-              return (ch === 'x' ? n : (n & 0x3) | 0x8).toString(16);
-            });
+      var id;
+      if (window.crypto && typeof crypto.randomUUID === 'function') {
+        id = crypto.randomUUID();
+      } else if (window.crypto && crypto.getRandomValues) {
+        var bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        var hex = Array.from(bytes, function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+        id = hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+      } else {
+        id = '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12);
+      }
       try {
         localStorage.setItem(VISITOR_KEY, id);
       } catch (e) {}

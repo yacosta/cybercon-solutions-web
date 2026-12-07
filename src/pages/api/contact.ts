@@ -6,14 +6,17 @@ import {
   incrementFormRateLimits,
 } from '../../lib/form-rate-limit';
 import { requireTurnstile } from '../../lib/turnstile-gate';
+import { clip, readJsonBody, sameOriginPost, singleLine } from '../../lib/security';
 
 export const prerender = false;
 
 function parseAttribution(raw: unknown): LeadAttribution | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const a = raw as Record<string, unknown>;
-  const str = (k: string) =>
-    typeof a[k] === 'string' && a[k].trim() ? String(a[k]).trim().slice(0, 500) : undefined;
+  const str = (k: string) => {
+    const value = singleLine(clip(a[k], 300));
+    return value || undefined;
+  };
   const out: LeadAttribution = {
     firstLanding: str('firstLanding'),
     lastLanding: str('lastLanding'),
@@ -30,6 +33,10 @@ function parseAttribution(raw: unknown): LeadAttribution | undefined {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
+  if (!sameOriginPost(request)) {
+    return Response.json({ error: 'Cross-site requests are not accepted' }, { status: 403 });
+  }
+
   let body: {
     name?: string;
     company?: string;
@@ -40,26 +47,23 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     attribution?: unknown;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
+  const parsed = await readJsonBody<typeof body>(request, 16_384);
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  body = parsed.value;
 
-  const name = body.name?.trim() ?? '';
-  const company = body.company?.trim() ?? '';
-  const email = body.email?.trim() ?? '';
-  const message = body.message?.trim() ?? '';
-  const locale = body.locale ?? 'en';
-  const turnstileToken = body.turnstileToken?.trim() ?? '';
+  const name = singleLine(clip(body.name, 120));
+  const company = singleLine(clip(body.company, 160));
+  const email = singleLine(clip(body.email, 254));
+  const message = typeof body.message === 'string' ? body.message.trim() : '';
+  if (message.length > 4000) {
+    return Response.json({ error: 'Message too long' }, { status: 400 });
+  }
+  const locale = body.locale === 'es' ? 'es' : 'en';
+  const turnstileToken = clip(body.turnstileToken, 2048);
   const attribution = parseAttribution(body.attribution);
 
   if (!name || !email || !message) {
     return Response.json({ error: 'Missing required fields' }, { status: 400 });
-  }
-
-  if (message.length > 4000) {
-    return Response.json({ error: 'Message too long' }, { status: 400 });
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -93,5 +97,5 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
 
   await incrementFormRateLimits(clientAddress);
-  return Response.json({ ok: true, via: result.via });
+  return Response.json({ ok: true });
 };

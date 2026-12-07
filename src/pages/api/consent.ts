@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { checkConsentRateLimits, incrementConsentRateLimits } from '../../lib/consent-rate-limit';
+import { readJsonBody, sameOriginPost } from '../../lib/security';
 
 export const prerender = false;
 
@@ -49,18 +50,6 @@ function json(body: Record<string, unknown>, status: number): Response {
   });
 }
 
-/** Rejects cross-site posts. A missing Origin is allowed; same-host Origin is required when present. */
-function sameOrigin(request: Request): boolean {
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
-  const origin = request.headers.get('origin');
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === new URL(request.url).host;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Records a consent event. The stored row has a hashed random visitor id,
  * timestamp, category choices, config version, and source. No IP, name, or email.
@@ -75,11 +64,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     source?: unknown;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: 'Invalid JSON' }, 400);
-  }
+  const parsed = await readJsonBody<typeof body>(request, 2048);
+  if (!parsed.ok) return json({ ok: false, error: parsed.error }, parsed.status);
+  body = parsed.value;
 
   const visitorId = typeof body.visitorId === 'string' ? body.visitorId.trim() : '';
   const source = body.source === 'gpc' ? 'gpc' : body.source === 'banner' ? 'banner' : '';
@@ -93,7 +80,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (typeof body.analytics !== 'boolean' || typeof body.marketing !== 'boolean') {
     return json({ ok: false, error: 'Invalid consent event' }, 400);
   }
-  if (!sameOrigin(request)) {
+  if (!sameOriginPost(request)) {
     return json({ ok: false, error: 'Cross-site consent events are not accepted' }, 403);
   }
 

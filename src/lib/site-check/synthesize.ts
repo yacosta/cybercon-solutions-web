@@ -1,4 +1,5 @@
 import { runtimeEnv } from '../env';
+import { geminiGenerateUrl, geminiHeaders, scrubSecrets } from '../security';
 import type { BuiltWithEvidence, LiveEvidence, SiteCheckLocale, SiteCheckResult } from './types';
 import { buildPrompt, extractJsonObject, normalizeResult } from './prompt';
 
@@ -82,11 +83,11 @@ async function synthesizeGemini(
 
   const model = modelFor('gemini');
   const prompt = buildPrompt(domain, live, builtWith, { allowSearch: true, locale });
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = geminiGenerateUrl(model);
 
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: geminiHeaders(apiKey),
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       tools: [{ google_search: {} }],
@@ -102,7 +103,7 @@ async function synthesizeGemini(
 
   if (!res.ok) {
     const errText = await res.text();
-    console.error('[site-check] gemini error', res.status, errText.slice(0, 500));
+    console.error('[site-check] gemini error', res.status, scrubSecrets(errText, 500));
     // Retry without search grounding if the tool/model rejects the request.
     if (res.status === 400 || res.status === 404) {
       return synthesizeGeminiPlain(domain, live, builtWith, apiKey, model, locale);
@@ -134,10 +135,10 @@ async function synthesizeGeminiPlain(
   locale: SiteCheckLocale,
 ): Promise<SiteCheckResult | null> {
   const prompt = buildPrompt(domain, live, builtWith, { allowSearch: false, locale });
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = geminiGenerateUrl(model);
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: geminiHeaders(apiKey),
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
@@ -149,7 +150,7 @@ async function synthesizeGeminiPlain(
     signal: AbortSignal.timeout(45000),
   });
   if (!res.ok) {
-    console.error('[site-check] gemini plain error', res.status, await res.text());
+    console.error('[site-check] gemini plain error', res.status, scrubSecrets(await res.text(), 500));
     return null;
   }
   const json = (await res.json()) as {

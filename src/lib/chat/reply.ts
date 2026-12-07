@@ -1,4 +1,5 @@
 import { runtimeEnv } from '../env';
+import { geminiGenerateUrl, geminiHeaders, scrubSecrets } from '../security';
 import { siteCheckAiStatus, type AiProvider } from '../site-check';
 import { buildKnowledgePack, matchFaq } from './knowledge';
 import { getChatAgent } from './agents';
@@ -179,7 +180,7 @@ async function replyWithGemini(
   const apiKey = runtimeEnv('GEMINI_API_KEY');
   if (!apiKey) return null;
   const model = modelFor('gemini');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = geminiGenerateUrl(model);
 
   const contents = messages.map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
@@ -188,7 +189,7 @@ async function replyWithGemini(
 
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: geminiHeaders(apiKey),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt(locale, agentId) }] },
       contents,
@@ -201,7 +202,7 @@ async function replyWithGemini(
   });
 
   if (!res.ok) {
-    console.error('[chat] gemini error', res.status, (await res.text()).slice(0, 400));
+    console.error('[chat] gemini error', res.status, scrubSecrets(await res.text()));
     return null;
   }
 

@@ -25,8 +25,16 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
   const prefersMarkdown =
     mdIndex !== -1 && (htmlIndex === -1 || mdIndex < htmlIndex);
 
+  // Client pages stay behind auth. Do not serve a Markdown twin before that check.
+  const pathname = context.url.pathname;
+  const isClientArea =
+    pathname === '/client' ||
+    pathname.startsWith('/client/') ||
+    pathname === '/es/client' ||
+    pathname.startsWith('/es/client/');
+
   // Also support explicit .md path suffix rewrite handled separately
-  if (prefersMarkdown && context.request.method === 'GET') {
+  if (prefersMarkdown && !isClientArea && context.request.method === 'GET') {
     const md = getPageMarkdown(context.url.pathname);
     if (md) {
       const tokens = Math.ceil(md.length / 4);
@@ -61,9 +69,17 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
   // Security / a11y-friendly baseline headers for Pages
   headers.set('x-content-type-options', 'nosniff');
   headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  headers.set('permissions-policy', 'geolocation=(), microphone=(), camera=()');
+  headers.set(
+    'permissions-policy',
+    'geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()',
+  );
   headers.set('x-frame-options', 'DENY');
+  headers.set('x-permitted-cross-domain-policies', 'none');
   headers.set('cross-origin-opener-policy', 'same-origin');
+  if (context.url.protocol === 'https:') {
+    // No includeSubDomains and no preload: those need an explicit zone review.
+    headers.set('strict-transport-security', 'max-age=15552000');
+  }
   // Report-Only CSP — tighten to enforce after live violation review.
   if (!headers.has('content-security-policy-report-only')) {
     headers.set(

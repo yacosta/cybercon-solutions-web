@@ -1,5 +1,6 @@
 import { attioConfigured, createAssessmentProspect } from '../attio';
 import { runtimeEnv } from '../env';
+import { redactEmail } from '../security';
 import type { BreachCheckResult } from './types';
 
 function nameFromEmail(email: string): string {
@@ -38,7 +39,10 @@ export async function captureBreachCheckLead(
     clientIp: options.clientIp || null,
   };
 
-  console.log('[breach-check]', JSON.stringify(payload));
+  console.log(
+    '[breach-check]',
+    JSON.stringify({ ...payload, email: redactEmail(email), clientIp: undefined }),
+  );
 
   const accessKey = runtimeEnv('WEB3FORMS_ACCESS_KEY');
   if (accessKey) {

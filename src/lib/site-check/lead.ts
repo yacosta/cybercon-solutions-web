@@ -1,5 +1,6 @@
 import { attioConfigured, createAssessmentProspect } from '../attio';
 import { runtimeEnv } from '../env';
+import { redactEmail } from '../security';
 import type { SiteCheckResult } from './types';
 
 function nameFromEmail(email: string): string {
@@ -33,7 +34,10 @@ export async function captureSiteCheckLead(
     clientIp: options.clientIp || null,
   };
 
-  console.log('[site-check]', JSON.stringify(payload));
+  console.log(
+    '[site-check]',
+    JSON.stringify({ ...payload, email: redactEmail(email), clientIp: undefined }),
+  );
 
   const accessKey = runtimeEnv('WEB3FORMS_ACCESS_KEY');
   if (accessKey) {

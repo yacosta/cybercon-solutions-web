@@ -11,6 +11,7 @@ import {
   normalizeEmail,
 } from '../../lib/breach-check';
 import { verifyTurnstile } from '../../lib/turnstile-verify';
+import { readJsonBody, sameOriginPost } from '../../lib/security';
 
 export const prerender = false;
 
@@ -19,6 +20,10 @@ function normalizeLocale(value?: string): 'en' | 'es' {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
+  if (!sameOriginPost(request)) {
+    return Response.json({ error: 'Cross-site requests are not accepted' }, { status: 403 });
+  }
+
   let body: {
     email?: string;
     sample?: boolean;
@@ -26,11 +31,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     locale?: string;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
+  const parsed = await readJsonBody<typeof body>(request, 8192);
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  body = parsed.value;
 
   const locale = normalizeLocale(body.locale);
 

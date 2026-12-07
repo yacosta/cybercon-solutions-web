@@ -12,6 +12,7 @@ import {
   synthesizeWithAi,
 } from '../../lib/site-check';
 import { verifyTurnstile } from '../../lib/turnstile-verify';
+import { httpsWebhookUrl, readJsonBody, sameOriginPost } from '../../lib/security';
 
 export const prerender = false;
 
@@ -28,6 +29,10 @@ function isValidEmail(email: string): boolean {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
+  if (!sameOriginPost(request)) {
+    return Response.json({ error: 'Cross-site requests are not accepted' }, { status: 403 });
+  }
+
   let body: {
     domain?: string;
     email?: string;
@@ -36,11 +41,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     locale?: string;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
+  const parsed = await readJsonBody<typeof body>(request, 8192);
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  body = parsed.value;
 
   const locale = normalizeLocale(body.locale);
 
@@ -89,7 +92,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
 
   // Optional n8n (or other) webhook — full pipeline lives there when configured.
-  const webhook = runtimeEnv('SITE_CHECK_WEBHOOK_URL');
+  const webhook = httpsWebhookUrl(runtimeEnv('SITE_CHECK_WEBHOOK_URL'));
+  if (runtimeEnv('SITE_CHECK_WEBHOOK_URL') && !webhook) {
+    console.error('[site-check] webhook URL rejected');
+  }
   if (webhook) {
     try {
       const proxied = await fetch(webhook, {
@@ -110,7 +116,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       }
 
       if (!proxied.ok) {
-        console.error('[site-check] webhook failed', proxied.status, await proxied.text());
+        console.error('[site-check] webhook failed', proxied.status);
         return Response.json({ error: 'Scan upstream failed' }, { status: 502 });
       }
 

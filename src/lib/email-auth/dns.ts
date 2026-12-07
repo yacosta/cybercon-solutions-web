@@ -1,3 +1,5 @@
+import { isPublicHostname } from '../security';
+
 const DOH = 'https://cloudflare-dns.com/dns-query';
 
 const TYPE_CODE = {
@@ -76,7 +78,7 @@ export async function queryTxt(name: string): Promise<DnsResponse> {
   const txt = answersOf(first, 'TXT');
   if (txt.length > 0) return first;
   const cname = first.answers.find((row) => row.type === TYPE_CODE.CNAME)?.data;
-  if (!cname) return first;
+  if (!cname || !isPublicHostname(cname)) return first;
   const second = await queryDns(cname, 'TXT');
   if (!second.ok) return second;
   return {

@@ -526,10 +526,19 @@ const industryLinks = industries.map((industry) => ({
 
     // Pagefind sometimes emits /page, /page.html, or /page/index.html. Those 301
     // to the trailing-slash canonical; link the canonical directly.
+    const escapeHtml = (value) =>
+      String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     const toDirectoryUrl = (href) => {
       try {
         const parsed = new URL(href, window.location.origin);
-        if (parsed.origin !== window.location.origin) return href;
+        if (parsed.origin !== window.location.origin) return null;
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
         let pathname = parsed.pathname;
         if (pathname.endsWith('/index.html')) pathname = pathname.slice(0, -'index.html'.length);
         else if (pathname.endsWith('.html')) pathname = `${pathname.slice(0, -'.html'.length)}/`;
@@ -539,7 +548,7 @@ const industryLinks = industries.map((industry) => ({
         if (!pathname.startsWith('/')) pathname = `/${pathname}`;
         return `${pathname}${parsed.search}${parsed.hash}`;
       } catch {
-        return href;
+        return null;
       }
     };
 
@@ -577,16 +586,17 @@ const industryLinks = industries.map((industry) => ({
         return;
       }
       if (!items.length) {
-        resultsEl.innerHTML = `<p class="search-empty">${labels.empty.replace('{query}', term)}</p>`;
+        resultsEl.innerHTML = `<p class="search-empty">${labels.empty.replace('{query}', escapeHtml(term))}</p>`;
         resultsEl.hidden = false;
         return;
       }
 
       const links = items
-        .map(
-          (item) =>
-            `<a href="${toDirectoryUrl(item.href)}" role="option" class="search-result">${item.title}</a>`,
-        )
+        .map((item) => {
+          const href = toDirectoryUrl(item.href);
+          if (!href) return '';
+          return `<a href="${escapeHtml(href)}" role="option" class="search-result">${escapeHtml(item.title)}</a>`;
+        })
         .join('');
       const more = `<a href="${searchHref}?q=${encodeURIComponent(term)}" class="search-more">${labels.allResults}</a>`;
       resultsEl.innerHTML = `${links}${more}`;
@@ -1356,6 +1366,8 @@ const industryLinks = industries.map((industry) => ({
     display: flex;
     align-items: center;
     height: 38px;
+    max-width: 100%;
+    min-width: 0;
     border-radius: 19px;
     background: transparent;
     padding: 0 2px;
@@ -1434,8 +1446,15 @@ const industryLinks = industries.map((industry) => ({
 
   .header-search.is-open .search-input {
     width: min(200px, 36vw);
+    min-width: 0;
+    max-width: min(200px, 36vw);
     padding: 0 12px 0 4px;
     opacity: 1;
+  }
+
+  /* The open field uses the assessment button's slot so the header does not scroll sideways. */
+  .site-header:has(.header-search.is-open) .nav-cta {
+    display: none;
   }
 
   .search-input::-webkit-search-decoration,
@@ -1447,8 +1466,9 @@ const industryLinks = industries.map((industry) => ({
     position: absolute;
     top: calc(100% + 10px);
     right: 0;
-    width: min(360px, 88vw);
+    width: min(360px, calc(100vw - 24px));
     max-height: 360px;
+    overflow-x: hidden;
     overflow-y: auto;
     background: rgba(15, 44, 76, 0.96);
     backdrop-filter: blur(14px);
@@ -1466,9 +1486,10 @@ const industryLinks = industries.map((industry) => ({
     box-shadow: 0 18px 40px rgba(15, 44, 76, 0.16);
   }
 
-  .search-result,
-  .search-more,
-  .search-empty {
+  /* These nodes are created in script, so they do not receive the scoped attribute. */
+  :global(.search-result),
+  :global(.search-more),
+  :global(.search-empty) {
     display: block;
     padding: 0.7rem 0.85rem;
     font-size: 0.9375rem;
@@ -1476,32 +1497,33 @@ const industryLinks = industries.map((industry) => ({
     text-decoration: none;
     border-radius: 6px;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
-  .site-header.light .search-result,
-  .site-header.light .search-more,
-  .site-header.light .search-empty {
+  .site-header.light :global(.search-result),
+  .site-header.light :global(.search-more),
+  .site-header.light :global(.search-empty) {
     color: var(--navy);
   }
 
-  .search-result:hover,
-  .search-result:focus-visible,
-  .search-more:hover,
-  .search-more:focus-visible {
+  :global(.search-result:hover),
+  :global(.search-result:focus-visible),
+  :global(.search-more:hover),
+  :global(.search-more:focus-visible) {
     background: rgba(255, 255, 255, 0.1);
     color: var(--white);
     outline: none;
   }
 
-  .site-header.light .search-result:hover,
-  .site-header.light .search-result:focus-visible,
-  .site-header.light .search-more:hover,
-  .site-header.light .search-more:focus-visible {
+  .site-header.light :global(.search-result:hover),
+  .site-header.light :global(.search-result:focus-visible),
+  .site-header.light :global(.search-more:hover),
+  .site-header.light :global(.search-more:focus-visible) {
     background: rgba(15, 44, 76, 0.06);
     color: var(--navy);
   }
 
-  .search-more {
+  :global(.search-more) {
     color: var(--coral);
     font-family: var(--font-heading);
     font-size: 0.8125rem;
@@ -1509,12 +1531,12 @@ const industryLinks = industries.map((industry) => ({
     letter-spacing: 0.04em;
   }
 
-  .search-empty {
+  :global(.search-empty) {
     font-style: italic;
-    color: var(--muted-blue);
+    color: #e7eef5;
   }
 
-  .site-header.light .search-empty {
+  .site-header.light :global(.search-empty) {
     color: var(--body-muted);
   }
 
