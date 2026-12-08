@@ -1,3 +1,4 @@
+import { readResponseText } from '../security';
 import { answersOf, queryDns, queryTxt } from './dns';
 import { gradeLabel, phrases, severityLabel } from './messages';
 import { walkSpf, type SpfWalk } from './spf';
@@ -129,7 +130,7 @@ async function fetchMtaStsPolicy(domain: string): Promise<string | null> {
         continue;
       }
       if (!res.ok) return null;
-      return (await res.text()).slice(0, 4000);
+      return readResponseText(res, 4000);
     } catch {
       return null;
     }

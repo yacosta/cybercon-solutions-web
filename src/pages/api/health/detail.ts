@@ -3,6 +3,7 @@ import { attioConfigured } from '../../../lib/attio';
 import { auth0Configured } from '../../../lib/auth0';
 import { chatAiStatus } from '../../../lib/chat';
 import { runtimeEnv } from '../../../lib/env';
+import { secretsEqual } from '../../../lib/security';
 import { leadDeliveryConfigured } from '../../../lib/lead-delivery';
 import { siteCheckAiStatus } from '../../../lib/site-check';
 
@@ -11,9 +12,9 @@ export const prerender = false;
 /**
  * Detailed dependency health for operators.
  * Requires header: Authorization: Bearer <HEALTH_DETAIL_TOKEN>
- * or ?token=<HEALTH_DETAIL_TOKEN> (prefer header).
+ * Query-string tokens are not accepted (they leak via logs and Referer).
  */
-export const GET: APIRoute = async ({ request, url }) => {
+export const GET: APIRoute = async ({ request }) => {
   const expected = runtimeEnv('HEALTH_DETAIL_TOKEN');
   if (!expected) {
     return Response.json(
@@ -26,10 +27,8 @@ export const GET: APIRoute = async ({ request, url }) => {
   const bearer = auth.toLowerCase().startsWith('bearer ')
     ? auth.slice(7).trim()
     : '';
-  const queryToken = url.searchParams.get('token')?.trim() ?? '';
-  const provided = bearer || queryToken;
 
-  if (!provided || provided !== expected) {
+  if (!bearer || !(await secretsEqual(bearer, expected))) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

@@ -1,5 +1,6 @@
 import { attioConfigured, createAssessmentProspect, type AssessmentProspect } from './attio';
 import { runtimeEnv } from './env';
+import { redactEmail, singleLine } from './security';
 
 export type LeadPayload = AssessmentProspect & {
   /** Optional subject override for Web3Forms email. */
@@ -23,9 +24,10 @@ async function sendWeb3Forms(payload: LeadPayload): Promise<boolean> {
   const accessKey = runtimeEnv('WEB3FORMS_ACCESS_KEY');
   if (!accessKey) return false;
 
-  const subject =
+  const subject = singleLine(
     payload.emailSubject ??
-    `Website lead — ${payload.company}${payload.source ? ` (${payload.source})` : ''}`;
+      `Website lead — ${payload.company}${payload.source ? ` (${payload.source})` : ''}`,
+  ).slice(0, 180);
 
   try {
     const formRes = await fetch('https://api.web3forms.com/submit', {
@@ -80,11 +82,11 @@ export async function deliverLead(payload: LeadPayload): Promise<LeadDeliveryRes
       console.log('[lead-delivery][dev]', {
         name: payload.name,
         company: payload.company,
-        email: payload.email,
+        email: redactEmail(payload.email),
         locale: payload.locale,
         source: payload.source,
-        message: payload.message,
-        attribution: payload.attribution,
+        message: payload.message ? '[present]' : undefined,
+        attribution: payload.attribution ? '[present]' : undefined,
       });
       return { ok: true, via: 'dev-console' };
     }
@@ -108,7 +110,10 @@ export async function deliverLead(payload: LeadPayload): Promise<LeadDeliveryRes
         console.warn('[lead-delivery] Attio upsert failed — attempting Web3Forms fallback');
       }
     } catch (err) {
-      console.error('[lead-delivery] Attio threw — attempting Web3Forms fallback', err);
+      console.error(
+        '[lead-delivery] Attio threw — attempting Web3Forms fallback',
+        err instanceof Error ? err.message : 'unknown',
+      );
       attioOk = false;
     }
   }
@@ -126,7 +131,7 @@ export async function deliverLead(payload: LeadPayload): Promise<LeadDeliveryRes
   console.error('[lead-delivery] All configured sinks failed', {
     hasAttio,
     hasWeb3,
-    email: payload.email,
+    email: redactEmail(payload.email),
   });
   return { ok: false, status: 502, error: 'Delivery failed' };
 }

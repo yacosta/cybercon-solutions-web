@@ -6,14 +6,17 @@ import {
   incrementFormRateLimits,
 } from '../../lib/form-rate-limit';
 import { requireTurnstile } from '../../lib/turnstile-gate';
+import { clip, readJsonBody, sameOriginPost, singleLine } from '../../lib/security';
 
 export const prerender = false;
 
 function parseAttribution(raw: unknown): LeadAttribution | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const a = raw as Record<string, unknown>;
-  const str = (k: string) =>
-    typeof a[k] === 'string' && a[k].trim() ? String(a[k]).trim().slice(0, 500) : undefined;
+  const str = (k: string) => {
+    const value = singleLine(clip(a[k], 300));
+    return value || undefined;
+  };
   const bool = (k: string) => (typeof a[k] === 'boolean' ? a[k] : undefined);
   const out: LeadAttribution = {
     firstLanding: str('firstLanding'),
@@ -33,6 +36,10 @@ function parseAttribution(raw: unknown): LeadAttribution | undefined {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
+  if (!sameOriginPost(request)) {
+    return Response.json({ error: 'Cross-site requests are not accepted' }, { status: 403 });
+  }
+
   let body: {
     name?: string;
     company?: string;
@@ -51,26 +58,28 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     attribution?: unknown;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
+  const parsed = await readJsonBody<typeof body>(request, 16_384);
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  body = parsed.value;
 
-  const name = body.name?.trim() ?? '';
-  const company = body.company?.trim() ?? '';
-  const email = body.email?.trim() ?? '';
-  const locale = body.locale ?? 'en';
-  const turnstileToken = body.turnstileToken?.trim() ?? '';
-  const source = body.source?.trim() || 'https://cybercon-solutions.com/assessment/';
-  const message = body.message?.trim() || undefined;
-  const phone = body.phone?.trim() || undefined;
-  const employees = body.employees?.trim() || undefined;
-  const locations = body.locations?.trim() || undefined;
-  const challenge = body.challenge?.trim() || undefined;
-  const serviceInterest = body.serviceInterest?.trim() || undefined;
-  const currentItModel = body.currentItModel?.trim() || undefined;
-  const desiredStart = body.desiredStart?.trim() || undefined;
+  const name = singleLine(clip(body.name, 120));
+  const company = singleLine(clip(body.company, 160));
+  const email = singleLine(clip(body.email, 254));
+  const locale = body.locale === 'es' ? 'es' : 'en';
+  const turnstileToken = clip(body.turnstileToken, 2048);
+  const source = singleLine(clip(body.source, 300)) || 'https://cybercon-solutions.com/assessment/';
+  const rawMessage = typeof body.message === 'string' ? body.message.trim() : '';
+  if (rawMessage.length > 4000) {
+    return Response.json({ error: 'Message too long' }, { status: 400 });
+  }
+  const message = rawMessage || undefined;
+  const phone = singleLine(clip(body.phone, 40)) || undefined;
+  const employees = singleLine(clip(body.employees, 40)) || undefined;
+  const locations = singleLine(clip(body.locations, 80)) || undefined;
+  const challenge = singleLine(clip(body.challenge, 500)) || undefined;
+  const serviceInterest = singleLine(clip(body.serviceInterest, 120)) || undefined;
+  const currentItModel = singleLine(clip(body.currentItModel, 120)) || undefined;
+  const desiredStart = singleLine(clip(body.desiredStart, 80)) || undefined;
   const attribution = parseAttribution(body.attribution);
 
   if (!name || !company || !email) {
@@ -114,5 +123,5 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
 
   await incrementFormRateLimits(clientAddress);
-  return Response.json({ ok: true, via: result.via });
+  return Response.json({ ok: true });
 };

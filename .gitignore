@@ -3,6 +3,10 @@ dist/
 .astro/
 .env
 .env.local
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
 .wrangler/
 worker-configuration.d.ts
 .DS_Store

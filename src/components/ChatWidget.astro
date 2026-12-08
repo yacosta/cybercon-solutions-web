@@ -447,11 +447,18 @@ const agents = CHAT_AGENTS;
       }
       ctasEl.hidden = false;
       ctas.forEach(function (cta) {
+        var href = typeof cta.href === 'string' ? cta.href : '';
+        var safe =
+          href.charAt(0) === '/' && href.charAt(1) !== '/'
+            ? href
+            : href.indexOf('tel:+') === 0
+              ? href
+              : '/contact/';
         var a = document.createElement('a');
         a.className = 'chat-cta';
-        a.href = cta.href;
+        a.href = safe;
         a.textContent = cta.label;
-        if (cta.href.indexOf('http') === 0) {
+        if (safe.indexOf('http') === 0) {
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
         }

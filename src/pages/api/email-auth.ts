@@ -12,6 +12,7 @@ import {
 import { checkFormRateLimits, incrementFormRateLimits } from '../../lib/form-rate-limit';
 import { normalizeDomain } from '../../lib/site-check';
 import { verifyTurnstile } from '../../lib/turnstile-verify';
+import { readJsonBody, sameOriginPost } from '../../lib/security';
 
 export const prerender = false;
 
@@ -31,6 +32,10 @@ function limitResponse(reason?: 'ip' | 'global') {
 }
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
+  if (!sameOriginPost(request)) {
+    return Response.json({ error: 'Cross-site requests are not accepted' }, { status: 403 });
+  }
+
   let body: {
     domain?: string;
     email?: string;
@@ -41,11 +46,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     locale?: string;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Invalid JSON', code: 'invalid_json' }, { status: 400 });
+  const parsed = await readJsonBody<typeof body>(request, 8192);
+  if (!parsed.ok) {
+    return Response.json({ error: parsed.error, code: 'invalid_json' }, { status: parsed.status });
   }
+  body = parsed.value;
 
   const locale = normalizeLocale(body.locale);
 

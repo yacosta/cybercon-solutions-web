@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { runtimeEnv } from './env';
+import { isPublicHostname } from './security';
 
 export type SessionUser = {
   sub: string;
@@ -34,7 +35,7 @@ export function auth0Config() {
   const baseUrl = runtimeEnv('AUTH0_BASE_URL');
   const audience = runtimeEnv('AUTH0_AUDIENCE');
 
-  if (!domain || !clientId || !clientSecret || !baseUrl) {
+  if (!domain || !clientId || !clientSecret || !baseUrl || !isPublicHostname(domain)) {
     throw new Error('Auth0 environment variables are not fully configured');
   }
 
@@ -71,7 +72,22 @@ export function sessionCookieOptions(secure: boolean) {
 
 export { SESSION_COOKIE, SESSION_MAX_AGE };
 
-export function buildAuthorizeUrl(state: string): string {
+function base64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+/** PKCE pair for the Auth0 authorization-code login. */
+export async function createPkcePair(): Promise<{ verifier: string; challenge: string }> {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const verifier = base64Url(bytes);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
+}
+
+export function buildAuthorizeUrl(state: string, codeChallenge: string): string {
   const { domain, clientId, baseUrl, audience } = auth0Config();
   const params = new URLSearchParams({
     response_type: 'code',
@@ -79,12 +95,14 @@ export function buildAuthorizeUrl(state: string): string {
     redirect_uri: `${baseUrl}/client/callback`,
     scope: 'openid profile email',
     state,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256',
   });
   if (audience) params.set('audience', audience);
   return `https://${domain}/authorize?${params.toString()}`;
 }
 
-export async function exchangeCodeForUser(code: string): Promise<SessionUser> {
+export async function exchangeCodeForUser(code: string, codeVerifier: string): Promise<SessionUser> {
   const { domain, clientId, clientSecret, baseUrl } = auth0Config();
   const response = await fetch(`https://${domain}/oauth/token`, {
     method: 'POST',
@@ -94,6 +112,7 @@ export async function exchangeCodeForUser(code: string): Promise<SessionUser> {
       client_id: clientId,
       client_secret: clientSecret,
       code,
+      code_verifier: codeVerifier,
       redirect_uri: `${baseUrl}/client/callback`,
     }),
   });

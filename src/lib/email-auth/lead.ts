@@ -1,5 +1,6 @@
 import { attioConfigured, createAssessmentProspect } from '../attio';
 import { runtimeEnv } from '../env';
+import { redactEmail } from '../security';
 import type { EmailAuthReport } from './types';
 
 function nameFromEmail(email: string): string {
@@ -31,8 +32,7 @@ export async function captureEmailAuthLead(
       domain: report.domain,
       grade: report.grade,
       score: report.score,
-      email,
-      clientIp: options.clientIp || null,
+      email: redactEmail(email),
     }),
   );
 

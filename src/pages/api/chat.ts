@@ -12,10 +12,15 @@ import {
 } from '../../lib/chat';
 import { verifyTurnstile } from '../../lib/turnstile-verify';
 import { runtimeEnv } from '../../lib/env';
+import { clip, readJsonBody, sameOriginPost } from '../../lib/security';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
+  if (!sameOriginPost(request)) {
+    return Response.json({ error: 'Cross-site requests are not accepted' }, { status: 403 });
+  }
+
   let body: {
     messages?: unknown;
     locale?: string;
@@ -25,11 +30,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     turnstileToken?: string;
   };
 
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: 'Invalid JSON' }, { status: 400 });
-  }
+  const parsed = await readJsonBody<typeof body>(request, 24_576);
+  if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+  body = parsed.value;
 
   const locale = normalizeChatLocale(body.locale);
   const agentId = normalizeChatAgentId(body.agentId);
@@ -96,7 +99,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       .join('\n');
     leadCaptured = await captureChatLead({
       email: knownEmail,
-      name: typeof body.name === 'string' ? body.name : undefined,
+      name: clip(body.name, 120) || undefined,
       locale,
       transcript,
       clientIp: clientAddress,
@@ -109,6 +112,5 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     ctas: result.ctas,
     askEmail: shouldAskEmail(messages, knownEmail),
     leadCaptured,
-    provider: result.provider,
   });
 };

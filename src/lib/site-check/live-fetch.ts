@@ -1,3 +1,4 @@
+import { isPublicHostname, readResponseText } from '../security';
 import type { LiveEvidence } from './types';
 
 const INTERESTING_HEADERS = [
@@ -72,26 +73,73 @@ async function lookupNs(domain: string): Promise<string[]> {
   }
 }
 
+function allowedRedirect(location: string, current: string, domain: string): string | null {
+  try {
+    const next = new URL(location, current);
+    if (next.protocol !== 'https:') return null;
+    const host = next.hostname.toLowerCase();
+    if (host !== domain && host !== `www.${domain}`) return null;
+    if (!isPublicHostname(host)) return null;
+    next.username = '';
+    next.password = '';
+    return next.toString();
+  } catch {
+    return null;
+  }
+}
+
 /** Tier-1 evidence: live homepage headers + HTML snippet + optional NS records. */
 export async function fetchLiveEvidence(domain: string): Promise<LiveEvidence> {
   const dnsNs = await lookupNs(domain);
-  const target = `https://${domain}/`;
+  let target = `https://${domain}/`;
+
+  const fetchHeaders = {
+    'user-agent':
+      'CyberconSiteCheck/1.0 (+https://cybercon-solutions.com/site-check/; health-check)',
+    accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+  };
 
   try {
-    const res = await fetch(target, {
-      redirect: 'follow',
-      headers: {
-        'user-agent':
-          'CyberconSiteCheck/1.0 (+https://cybercon-solutions.com/site-check/; health-check)',
-        accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-      },
+    let res = await fetch(target, {
+      redirect: 'manual',
+      headers: fetchHeaders,
       signal: AbortSignal.timeout(12000),
     });
 
+    // Node's fetch hides manual-redirect responses. Follow once, then keep the
+    // body only when the final host is still the domain the visitor asked for.
+    if (res.status === 0 || res.type === 'opaqueredirect') {
+      res = await fetch(target, {
+        redirect: 'follow',
+        headers: fetchHeaders,
+        signal: AbortSignal.timeout(12000),
+      });
+      let finalHost = '';
+      try {
+        finalHost = new URL(res.url).hostname.toLowerCase();
+      } catch {
+        finalHost = '';
+      }
+      if (finalHost !== domain && finalHost !== `www.${domain}`) {
+        throw new Error('Redirect left the requested host');
+      }
+      target = res.url || target;
+    } else {
+      for (let hop = 0; hop < 3; hop += 1) {
+        if (res.status < 300 || res.status >= 400) break;
+        const next = allowedRedirect(res.headers.get('location') ?? '', target, domain);
+        if (!next) break;
+        target = next;
+        res = await fetch(target, {
+          redirect: 'manual',
+          headers: fetchHeaders,
+          signal: AbortSignal.timeout(12000),
+        });
+      }
+    }
+
     const headers = pickHeaders(res.headers);
-    const buf = await res.arrayBuffer();
-    const bytes = new Uint8Array(buf).slice(0, 8 * 1024);
-    const htmlSnippet = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    const htmlSnippet = await readResponseText(res, 8 * 1024);
 
     const cloudflare =
       Boolean(headers['cf-ray'] || headers['cf-cache-status']) ||

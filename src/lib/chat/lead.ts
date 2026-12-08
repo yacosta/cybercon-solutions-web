@@ -1,5 +1,6 @@
 import { attioConfigured, createAssessmentProspect } from '../attio';
 import { runtimeEnv } from '../env';
+import { redactEmail } from '../security';
 
 function nameFromEmail(email: string): string {
   const local = email.split('@')[0]?.trim() || 'Visitor';
@@ -41,7 +42,15 @@ export async function captureChatLead(options: {
     clientIp: options.clientIp || null,
     source: 'cybercon-solutions.com chat assistant',
   };
-  console.log('[chat-lead]', JSON.stringify(payload));
+  console.log(
+    '[chat-lead]',
+    JSON.stringify({
+      ...payload,
+      email: redactEmail(email),
+      transcript: transcript ? '[present]' : null,
+      clientIp: undefined,
+    }),
+  );
 
   const accessKey = runtimeEnv('WEB3FORMS_ACCESS_KEY');
   if (accessKey) {
