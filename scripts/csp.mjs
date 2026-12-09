@@ -149,7 +149,9 @@ const quotedSentinel = JSON.stringify(CSP_POLICY_SENTINEL);
 const quotedPolicy = JSON.stringify(policy);
 let serverReplacements = 0;
 for (const file of walkFiles(serverDir)) {
-  if (!/\.(mjs|js|map)$/.test(file)) continue;
+  // Never rewrite .map files: single-quote JS escapes (\' ) are invalid JSON and
+  // break `wrangler deploy` when upload_source_maps is enabled.
+  if (!/\.(mjs|js)$/.test(file)) continue;
   const text = readFileSync(file, 'utf8');
   if (!text.includes(CSP_POLICY_SENTINEL)) continue;
   let next = text;
