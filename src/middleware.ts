@@ -11,6 +11,7 @@ import { applySecurityHeaders } from './lib/security-headers';
 
 const agentLinkHeader = [
   '</.well-known/api-catalog>; rel="api-catalog"',
+  '</.well-known/security.txt>; rel="security.txt"',
   '</llms.txt>; rel="service-doc"; type="text/plain"',
   '</auth.md>; rel="service-doc"; type="text/markdown"',
   '</sitemap.xml>; rel="describedby"',

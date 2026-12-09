@@ -151,6 +151,51 @@ async function checkLeadDeliveryFailsClosed() {
   ok(label);
 }
 
+async function checkSecurityTxtAndTrustCenter() {
+  const label = 'security.txt and Trust Center pages are published';
+  const securityTxt = path.join(root, 'public/.well-known/security.txt');
+  const trustEn = path.join(root, 'dist/client/trust/index.html');
+  const trustEs = path.join(root, 'dist/client/es/trust/index.html');
+  const headers = await readFile(path.join(root, 'public/_headers'), 'utf8');
+  const redirects = await readFile(path.join(root, 'public/_redirects'), 'utf8');
+
+  if (!existsSync(securityTxt)) {
+    fail(`${label} — public/.well-known/security.txt missing`);
+    return;
+  }
+  const body = await readFile(securityTxt, 'utf8');
+  for (const needle of [
+    'Contact: mailto:info@cybercon-solutions.com',
+    'Expires:',
+    'Canonical: https://cybercon-solutions.com/.well-known/security.txt',
+    'Policy: https://cybercon-solutions.com/trust/',
+    'Preferred-Languages: en, es',
+  ]) {
+    if (!body.includes(needle)) {
+      fail(`${label} — security.txt missing ${needle}`);
+      return;
+    }
+  }
+  if (!headers.includes('/.well-known/security.txt') || !headers.includes('text/plain; charset=utf-8')) {
+    fail(`${label} — _headers must serve security.txt as text/plain`);
+    return;
+  }
+  if (!redirects.includes('/security.txt /.well-known/security.txt 301')) {
+    fail(`${label} — /security.txt must 301 to /.well-known/security.txt`);
+    return;
+  }
+  if (!existsSync(trustEn) || !existsSync(trustEs)) {
+    fail(`${label} — built /trust/ or /es/trust/ missing (did \`npm run build\` run first?)`);
+    return;
+  }
+  const builtSecurity = path.join(root, 'dist/client/.well-known/security.txt');
+  if (existsSync(path.join(root, 'dist/client')) && !existsSync(builtSecurity)) {
+    fail(`${label} — dist/client/.well-known/security.txt missing after build`);
+    return;
+  }
+  ok(label);
+}
+
 function extractLocs(xml) {
   const locs = [];
   const re = /<loc>\s*([^<]+?)\s*<\/loc>/g;
@@ -302,6 +347,7 @@ async function main() {
   await checkHealthDetailOrAboutPresent();
   await checkSecurityHeaders();
   await checkLeadDeliveryFailsClosed();
+  await checkSecurityTxtAndTrustCenter();
   await checkPlainTextSitemap();
   await checkCanonicalRedirects();
 

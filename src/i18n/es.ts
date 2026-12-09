@@ -347,6 +347,7 @@ export const es: Messages = {
     privacy: 'Privacidad y cookies',
     accessibility: 'Accesibilidad',
     terms: 'Términos',
+    trust: 'Centro de confianza',
     sitemap: 'Mapa del sitio',
     cookies: 'Configuración de cookies',
     search: 'Buscar',
