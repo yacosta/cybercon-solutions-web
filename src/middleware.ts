@@ -5,7 +5,8 @@ import {
   SESSION_COOKIE,
 } from './lib/auth0';
 import { getPageMarkdown } from './lib/markdown-pages';
-import { isMtaStsPolicyPath, proxyMtaStsPolicy } from './lib/mta-sts-policy';
+import { runtimeEnv } from './lib/env';
+import { MTA_STS_HOST, mtaStsResponse } from './lib/mta-sts-policy';
 
 const agentLinkHeader = [
   '</.well-known/api-catalog>; rel="api-catalog"',
@@ -165,21 +166,11 @@ const authMiddleware = defineMiddleware(async (context, next) => {
   return next();
 });
 
-const mtaStsHost = 'mta-sts.cybercon-solutions.com';
-
 const mtaStsMiddleware = defineMiddleware(async (context, next) => {
   // Dev server reaches this. Production returns the same response from the
   // Worker entry before Astro turns a missing asset into the HTML 404 page.
-  if (isMtaStsPolicyPath(context.url.pathname)) return proxyMtaStsPolicy();
-  if (context.url.hostname !== mtaStsHost) return next();
-  return new Response('Not found\n', {
-    status: 404,
-    headers: {
-      'content-type': 'text/plain; charset=utf-8',
-      'cache-control': 'no-store',
-      'x-robots-tag': 'noindex',
-    },
-  });
+  if (context.url.hostname !== MTA_STS_HOST) return next();
+  return mtaStsResponse(context.url.pathname, runtimeEnv('MTA_STS_MODE'));
 });
 
 export const onRequest = sequence(mtaStsMiddleware, markdownMiddleware, authMiddleware);
