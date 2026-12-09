@@ -3,6 +3,7 @@ import { services } from '../data/services';
 import { industries } from '../data/industries';
 import { localPages } from '../data/local-pages';
 import { getPageMarkdown, markdownUrlFor } from '../lib/markdown-pages';
+import { PRICING_PUBLISHED, formatUsd, pricingPath, tiers } from '../data/pricing';
 
 /**
  * llms-full.txt — the full Markdown text of the site's key pages, built from
@@ -32,9 +33,14 @@ function section(pagePath: string): string {
   return `<!-- Source: ${SITE}${pagePath}${mdUrl ? ` · Markdown: ${SITE}${mdUrl}` : ''} -->\n\n${body}`;
 }
 
+const pricingFact = PRICING_PUBLISHED
+  ? `Managed IT starting rates are published per user per month at ${SITE}${pricingPath('en')}: ${tiers.map((tier) => `${tier.name.en} from ${formatUsd(tier.fromPrice)}`).join('; ')}. An exact quote follows a free review. Spanish: ${SITE}${pricingPath('es')}`
+  : 'Managed IT pricing model: flat per-user monthly packages with no per-incident trip charges. Dollar figures are quoted after a free assessment and are not published.';
+
 const keyPages = [
   '/',
   '/about/',
+  ...(PRICING_PUBLISHED ? [pricingPath('en')] : []),
   ...services.map((service) => `/services/${service.slug}/`),
   ...localPages.map((page) => `/services/managed-it/${page.slug}/`),
   ...industries.map((industry) => `/industries/${industry.slug}/`),
@@ -55,7 +61,7 @@ This file holds the full Markdown text of the site's key pages, generated at bui
 - Contact: info@cybercon-solutions.com · (754) 300-9786 · ${SITE}/contact/
 - Legal mailing address (no customer visits): 407 Lincoln Rd. Suite 6H PMB 7209, Miami Beach, FL 33139
 - Languages: English and Spanish (${SITE}/es/)
-- Managed IT pricing model: flat per-user monthly packages with no per-incident trip charges. Dollar figures are quoted after a free assessment and are not published.
+- ${pricingFact}
 - Web design pricing: Essential website $750 (fixed price); Growth website from $1,150; custom web projects scoped and quoted.
 - Free tools: IT cost and risk assessment (${SITE}/assessment/), website health check (${SITE}/services/web-design-development/#site-check), email breach check (${SITE}/services/cybersecurity/#breach-check), email DNS check (${SITE}/services/cybersecurity/#email-auth)
 - Response: a real engineer replies within one business day of an assessment request.

@@ -13,6 +13,7 @@
 
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pricingPublished, UNPUBLISHED_PRICING_PATHS } from './pricing-published.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const clientDir = path.join(root, 'dist/client');
@@ -52,7 +53,8 @@ function excluded(url) {
     pathname.startsWith('/es/client/') ||
     url.includes('/api/') ||
     url.includes('/search') ||
-    url.includes('/404')
+    url.includes('/404') ||
+    (!pricingPublished() && UNPUBLISHED_PRICING_PATHS.includes(pathname))
   );
 }
 

@@ -1,0 +1,165 @@
+---
+import { getMessages } from '../i18n';
+import {
+  PRICING_PUBLISHED,
+  pricingAssessmentHref,
+  pricingCopy,
+  type PricingLocale,
+} from '../data/pricing';
+import PricingTiers from './PricingTiers.astro';
+import PricingFinePrint from './PricingFinePrint.astro';
+import PricingEstimator from './PricingEstimator.astro';
+import PricingCompare from './PricingCompare.astro';
+import PricingFAQ from './PricingFAQ.astro';
+
+interface Props {
+  locale: PricingLocale;
+}
+
+const { locale } = Astro.props;
+const t = getMessages(locale);
+const copy = pricingCopy;
+const reviewHref = locale === 'es' ? '/es/assessment/' : '/assessment/';
+---
+
+<article class="pricing-page" data-pagefind-body={PRICING_PUBLISHED ? true : undefined}>
+  {
+    !PRICING_PUBLISHED && (
+      <div class="container">
+        <p class="draft-banner" role="status">
+          <strong>{copy.draftTitle[locale]}.</strong> {copy.draftBody[locale]}
+        </p>
+      </div>
+    )
+  }
+
+  <header class="pricing-hero">
+    <div class="container">
+      <p class="eyebrow">{copy.eyebrow[locale]}</p>
+      <h1>{copy.heroTitle[locale]}</h1>
+      <p class="lede">{copy.heroLede[locale]}</p>
+    </div>
+  </header>
+
+  <PricingTiers locale={locale} />
+  <PricingFinePrint locale={locale} />
+  <PricingEstimator locale={locale} />
+  <PricingCompare locale={locale} />
+  <PricingFAQ locale={locale} />
+
+  <section class="pricing-final" aria-labelledby="pricing-final-title">
+    <div class="container">
+      <h2 id="pricing-final-title">{copy.ctaTitle[locale]}</h2>
+      <p>{copy.ctaBody[locale]}</p>
+      <div class="final-actions">
+        <a class="btn btn-primary" href={pricingAssessmentHref(locale)} data-pricing-track="pricing_exact_quote_clicked">
+          {copy.exactQuote[locale]}
+        </a>
+        <a class="btn btn-secondary" href={reviewHref}>{t.hero.cta}</a>
+      </div>
+    </div>
+  </section>
+</article>
+
+<script>
+  type ConsentWindow = Window & {
+    cyberconConsent?: { allows: (category: string) => boolean };
+    cyberconAttribution?: {
+      track?: (name: string, detail?: Record<string, string>) => void;
+    };
+  };
+
+  const trackPricing = (name: string, detail?: Record<string, string>) => {
+    const consent = (window as ConsentWindow).cyberconConsent;
+    if (!consent?.allows('analytics')) return;
+    (window as ConsentWindow).cyberconAttribution?.track?.(name, detail);
+  };
+
+  document.querySelectorAll('[data-pricing-track]').forEach((node) => {
+    node.addEventListener('click', () => {
+      if (!(node instanceof HTMLElement)) return;
+      const name = node.dataset.pricingTrack;
+      if (!name) return;
+      const tier = node.dataset.pricingTier;
+      trackPricing(name, tier ? { tier } : undefined);
+    });
+  });
+</script>
+
+<style>
+  .pricing-page {
+    padding-bottom: var(--section-pad-y);
+    overflow-x: clip;
+  }
+
+  .draft-banner {
+    margin: 1.25rem 0 0;
+    padding: 0.9rem 1rem;
+    background: var(--white);
+    border-left: 6px solid var(--coral);
+    border-radius: var(--radius-sm);
+    color: var(--navy);
+    font-size: 1.05rem;
+  }
+
+  .pricing-hero {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) 0;
+  }
+
+  .pricing-hero h1 {
+    margin: 0.4rem 0 0.75rem;
+    max-width: 16ch;
+    font-family: var(--font-heading);
+    font-size: clamp(2.1rem, 5vw, 3.4rem);
+    line-height: 1.05;
+    color: var(--navy);
+  }
+
+  .pricing-hero .lede {
+    margin: 0;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    color: var(--navy);
+  }
+
+  .pricing-final {
+    padding-top: 0.5rem;
+  }
+
+  .pricing-final h2 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-heading);
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    color: var(--navy);
+  }
+
+  .pricing-final p {
+    margin: 0 0 1rem;
+    max-width: 40rem;
+    color: var(--navy);
+  }
+
+  .final-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9375rem 1.375rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--navy);
+    background: transparent;
+    color: var(--navy);
+    font-family: var(--font-heading);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(15, 44, 76, 0.06);
+  }
+</style>

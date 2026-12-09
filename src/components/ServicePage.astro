@@ -12,6 +12,8 @@ import { getMessages, localePath } from '../i18n';
 import { faqPageJsonLd, jsonLdScript, serviceJsonLd, webDesignOfferCatalogJsonLd } from '../lib/seo';
 import lastmodManifest from '../data/lastmod.json';
 import { localPages, localPagePath } from '../data/local-pages';
+import { PRICING_PUBLISHED, pricingCopy, pricingPath } from '../data/pricing';
+import PricingTeaser from './PricingTeaser.astro';
 
 interface Props {
   locale: 'en' | 'es';
@@ -29,6 +31,9 @@ const copy = buildServiceEditorial(service, details, locale, t);
 const path = locale === 'es' ? `/es/services/${service.slug}/` : `/services/${service.slug}/`;
 const homePath = localePath(locale, '/');
 const assessmentHref = localePath(locale, '/assessment/');
+const showPricingLink =
+  PRICING_PUBLISHED && (service.slug === 'cybersecurity' || service.slug === 'it-consulting');
+const pricingHref = pricingPath(locale);
 const featureBodyParas = copy.feature.body.split(/\n\n+/).filter(Boolean);
 const showSiteCheck = service.slug === 'web-design-development';
 const showBreachCheck = service.slug === 'cybersecurity';
@@ -137,6 +142,9 @@ const localAreaLinks = showLocalAreas
             <a class="wd-text-link" href="#email-auth">{t.emailAuth.ctaSecondary}</a>
           )}
           <a class="wd-text-link" href={secondaryCtaHref}>{secondaryCtaLabel}</a>
+          {showPricingLink && (
+            <a class="wd-text-link" href={pricingHref}>{pricingCopy.seePricing[locale]}</a>
+          )}
         </div>
         <p class="wd-hero-note">{copy.replyNote}</p>
       </div>
@@ -250,6 +258,7 @@ const localAreaLinks = showLocalAreas
           ))}
         </ul>
       )}
+      {showLocalAreas && PRICING_PUBLISHED && <PricingTeaser locale={locale} />}
     </section>
 
     {
@@ -287,6 +296,9 @@ const localAreaLinks = showLocalAreas
           <div class="wd-cta-actions">
             <a class="wd-cta-btn" href={assessmentHref}>{copy.cta.button}</a>
             <a class="wd-cta-secondary" href={secondaryCtaHref}>{secondaryCtaLabel}</a>
+            {showPricingLink && (
+              <a class="wd-cta-secondary" href={pricingHref}>{pricingCopy.seePricing[locale]}</a>
+            )}
           </div>
         </div>
       </div>

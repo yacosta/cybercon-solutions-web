@@ -1,0 +1,89 @@
+---
+import {
+  formatFromPrice,
+  pricingCopy,
+  pricingPath,
+  tiers,
+  type PricingLocale,
+} from '../data/pricing';
+
+interface Props {
+  locale: PricingLocale;
+}
+
+const { locale } = Astro.props;
+---
+
+<section class="pricing-teaser" aria-labelledby="pricing-teaser-title">
+  <h2 id="pricing-teaser-title">{pricingCopy.teaserTitle[locale]}</h2>
+  <p>{pricingCopy.teaserLede[locale]}</p>
+  <ul>
+    {
+      tiers.map((tier) => (
+        <li>
+          <span class="teaser-name">{tier.name[locale]}</span>
+          <span class="teaser-price">{formatFromPrice(tier.fromPrice, locale)}</span>
+        </li>
+      ))
+    }
+  </ul>
+  <a href={pricingPath(locale)}>{pricingCopy.seeFull[locale]}</a>
+</section>
+
+<style>
+  .pricing-teaser {
+    margin-top: 2rem;
+    padding: 1.25rem 1.2rem;
+    background: var(--white);
+    border: 1px solid rgba(15, 44, 76, 0.12);
+    border-radius: var(--radius-md);
+  }
+
+  .pricing-teaser h2 {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-heading);
+    font-size: 1.35rem;
+    color: var(--navy);
+  }
+
+  .pricing-teaser p {
+    margin: 0 0 1rem;
+    color: var(--navy);
+  }
+
+  .pricing-teaser ul {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .pricing-teaser li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid rgba(15, 44, 76, 0.1);
+    color: var(--navy);
+  }
+
+  .teaser-name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+  }
+
+  .pricing-teaser a {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--coral);
+  }
+
+  @media (min-width: 768px) {
+    .pricing-teaser ul {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem 1.5rem;
+    }
+  }
+</style>

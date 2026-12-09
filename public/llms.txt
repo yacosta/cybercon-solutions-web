@@ -12,7 +12,7 @@ Every page listed here has a Markdown version: swap the page path for `/md/<path
 
 ## Pricing
 
-- Managed IT: flat per-user monthly packages, no per-incident trip charges. Dollar figures are quoted after a free assessment and are not published. Details: https://cybercon-solutions.com/services/managed-it/
+- Managed IT: flat per-user monthly packages, no per-incident trip charges. Starting rates are drafted and are not published until confirmed. Details: https://cybercon-solutions.com/services/managed-it/
 - [Web Design & Development](https://cybercon-solutions.com/services/web-design-development/): Essential website $750 (fixed price); Growth website from $1,150; custom web projects scoped and quoted.
 - [Free IT cost & risk assessment](https://cybercon-solutions.com/assessment/): no-cost starting point; a real engineer replies within one business day.
 

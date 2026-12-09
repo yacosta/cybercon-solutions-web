@@ -33,6 +33,9 @@ const FUNNEL_EVENTS = [
   'site_check_completed',
   'breach_check_completed',
   'chat_lead_captured',
+  'pricing_estimator_used',
+  'pricing_estimate_submitted',
+  'pricing_exact_quote_clicked',
 ] as const;
 
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];

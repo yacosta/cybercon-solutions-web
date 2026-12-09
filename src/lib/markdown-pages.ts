@@ -2,6 +2,16 @@ import { accessibilityContent } from '../data/accessibility';
 import { privacyContent } from '../data/privacy';
 import { termsContent } from '../data/terms';
 import { services } from '../data/services';
+import {
+  PRICING_PUBLISHED,
+  comparisonRows,
+  formatFromPrice,
+  getPricingFaqs,
+  pricingCopy,
+  pricingPath,
+  terms,
+  tiers,
+} from '../data/pricing';
 import { getServiceDetails } from '../data/service-details';
 import { industries } from '../data/industries';
 import enterpriseAiAdoptionRoi from '../content/blog/enterprise-ai-adoption-roi.md?raw';
@@ -656,6 +666,76 @@ ${directAnswer ? `${directAnswer}\n\n` : ''}${details.overview[locale]}
 ${faqs}
 `;
 }
+
+function pricingMarkdown(locale: 'en' | 'es'): string {
+  const title = pricingCopy.metaTitle[locale];
+  const description = pricingCopy.metaDescription[locale];
+  const tierLines = tiers
+    .map((tier) => {
+      const includes = tier.includes.map((item) => item[locale]).join('; ');
+      return `- **${tier.name[locale]}** — ${formatFromPrice(tier.fromPrice, locale)}. ${tier.audience[locale]}. ${includes}.`;
+    })
+    .join('\n');
+  const faqs = getPricingFaqs()
+    .map((faq) => `### ${faq.question[locale]}\n\n${faq.answer[locale]}`)
+    .join('\n\n');
+  const draft = PRICING_PUBLISHED
+    ? ''
+    : locale === 'es'
+      ? `> ${pricingCopy.draftTitle.es}. ${pricingCopy.draftBody.es}\n\n`
+      : `> ${pricingCopy.draftTitle.en}. ${pricingCopy.draftBody.en}\n\n`;
+  const rows = comparisonRows()
+    .map((row) => {
+      const marks = row.includedIn
+        .map((on) =>
+          on ? (locale === 'es' ? 'incluido' : 'included') : locale === 'es' ? 'no incluido' : 'not included',
+        )
+        .join(' | ');
+      return `| ${row.label[locale]} | ${marks} |`;
+    })
+    .join('\n');
+  const header = `| ${pricingCopy.capability[locale]} | ${tiers.map((tier) => tier.name[locale]).join(' | ')} |`;
+  const divider = `| --- | ${tiers.map(() => '---').join(' | ')} |`;
+
+  return `---
+title: "${title}"
+description: "${description}"
+---
+
+# ${pricingCopy.heroTitle[locale]}
+
+${draft}${pricingCopy.heroLede[locale]}
+
+## ${pricingCopy.tiersHeading[locale]}
+
+${tierLines}
+
+## ${pricingCopy.finePrintTitle[locale]}
+
+- ${pricingCopy.labels.onboarding[locale]}: ${terms.onboarding[locale]}
+- ${pricingCopy.labels.minimumUsers[locale]}: ${terms.minimumUsers}
+- ${pricingCopy.labels.terms[locale]}: ${terms.termOptions.join(', ')}
+- ${pricingCopy.labels.exit[locale]}: ${terms.exitTerms[locale]}
+- ${pricingCopy.labels.notIncluded[locale]}: ${terms.notIncluded.map((item) => item[locale]).join('; ')}
+- ${pricingCopy.labels.priceChanges[locale]}: ${terms.priceChanges[locale]}
+- ${pricingCopy.labels.nonprofit[locale]}: ${terms.nonprofitDiscountPct}%
+
+## ${pricingCopy.compareHeading[locale]}
+
+${header}
+${divider}
+${rows}
+
+## ${pricingCopy.faqHeading[locale]}
+
+${faqs}
+
+${locale === 'es' ? 'Cotización exacta' : 'Exact quote'}: https://cybercon-solutions.com${pricingPath(locale)}
+`;
+}
+
+pages[pricingPath('en')] = pricingMarkdown('en');
+pages[pricingPath('es')] = pricingMarkdown('es');
 
 for (const service of services) {
   const enPage = servicePageMarkdown(service.slug, 'en');

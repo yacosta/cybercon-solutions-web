@@ -16,7 +16,7 @@ export type ServiceDetails = {
 export const serviceDetails: Record<string, ServiceDetails> = {
   'managed-it': {
     lastReviewed: '2026-10-19',
-    // TODO(owner): publish a "from $X per user/month" range and matching Offer markup
+    // Dollar figures live in src/data/pricing.ts and stay unpublished until PRICING_PUBLISHED is true.
     directAnswer: {
       en: 'Cybercon Solutions runs managed IT as your outsourced IT department: we monitor endpoints and servers, patch on a schedule, and answer when something breaks. Support is local and available 24/7/365 by phone, with onsite help for hardware failures, network issues, rollouts, and office moves across South Florida. Pricing is packaged per user so monthly costs stay predictable.',
       es: 'Cybercon Solutions opera la TI administrada como tu departamento de TI tercerizado: monitoreamos endpoints y servidores, aplicamos parches con calendario y respondemos cuando algo falla. El soporte es local y está disponible 24/7/365 por teléfono, con ayuda en sitio para fallos de hardware, red, despliegues y mudanzas de oficina en el sur de Florida.',

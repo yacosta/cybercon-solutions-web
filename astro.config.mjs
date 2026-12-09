@@ -5,6 +5,7 @@ import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { gpcStaticCookiePlugin } from './scripts/vite-gpc-cookie.mjs';
+import { pricingPublished, UNPUBLISHED_PRICING_PATHS } from './scripts/pricing-published.mjs';
 
 const SITE = 'https://cybercon-solutions.com';
 
@@ -23,6 +24,7 @@ function permanentRedirectSources() {
 }
 
 const permanentRedirects = permanentRedirectSources();
+const hideUnpublishedPricing = !pricingPublished();
 
 /**
  * Sitemap locs are the trailing-slash canonical on the apex host.
@@ -61,6 +63,7 @@ function canonicalizeSitemapUrl(raw) {
     pathname === '/es/404' ||
     pathname.startsWith('/es/404/');
   if (blocked || permanentRedirects.has(pathname)) return undefined;
+  if (hideUnpublishedPricing && UNPUBLISHED_PRICING_PATHS.includes(pathname)) return undefined;
   return `${SITE}${pathname}`;
 }
 
