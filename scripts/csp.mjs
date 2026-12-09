@@ -28,7 +28,7 @@ const serverDir = path.join(root, 'dist/server');
 const headersPath = path.join(clientDir, '_headers');
 const modulePath = path.join(root, 'src/lib/security-headers.ts');
 
-const { buildCspPolicy, CSP_POLICY_SENTINEL } = await import(
+const { buildCspPolicy, CSP_POLICY_SENTINEL, CSP_REPORT_SUFFIX } = await import(
   pathToFileURL(modulePath).href
 );
 
@@ -145,8 +145,14 @@ if (policy.length > 2000) {
 }
 
 // 1) Replace sentinel in the Worker bundle (middleware CSP_VALUE).
+// The bundle appends CSP_REPORT_SUFFIX in source. esbuild may fold that into
+// one string (`"@@CSP…@@; report-uri …"`), so a bare-token replace is required
+// after the quoted-literal replace. Replace the sentinel with the _headers
+// policy only — the suffix is already in the string.
 const quotedSentinel = JSON.stringify(CSP_POLICY_SENTINEL);
 const quotedPolicy = JSON.stringify(policy);
+const singleSentinel = `'${CSP_POLICY_SENTINEL}'`;
+const singlePolicy = `'${policy.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 let serverReplacements = 0;
 for (const file of walkFiles(serverDir)) {
   // Never rewrite .map files: single-quote JS escapes (\' ) are invalid JSON and
@@ -155,12 +161,14 @@ for (const file of walkFiles(serverDir)) {
   const text = readFileSync(file, 'utf8');
   if (!text.includes(CSP_POLICY_SENTINEL)) continue;
   let next = text;
-  if (next.includes(quotedSentinel)) {
-    next = next.split(quotedSentinel).join(quotedPolicy);
-  } else {
-    const single = `'${CSP_POLICY_SENTINEL}'`;
-    const singlePolicy = `'${policy.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-    next = next.split(single).join(singlePolicy);
+  if (next.includes(quotedSentinel)) next = next.split(quotedSentinel).join(quotedPolicy);
+  if (next.includes(singleSentinel)) next = next.split(singleSentinel).join(singlePolicy);
+  if (next.includes(CSP_POLICY_SENTINEL)) {
+    next = next.split(CSP_POLICY_SENTINEL).join(policy);
+  }
+  if (next.includes(CSP_POLICY_SENTINEL)) {
+    console.error(`csp.mjs: sentinel remained in ${file}`);
+    process.exit(1);
   }
   writeFileSync(file, next);
   serverReplacements += 1;
@@ -170,6 +178,24 @@ if (serverReplacements === 0) {
   console.error(
     `csp.mjs: sentinel ${CSP_POLICY_SENTINEL} not found in dist/server — middleware CSP would stay broken`,
   );
+  process.exit(1);
+}
+
+let workerHasReportUri = false;
+for (const file of walkFiles(serverDir)) {
+  if (!/\.(mjs|js)$/.test(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  if (text.includes(CSP_POLICY_SENTINEL)) {
+    console.error(`csp.mjs: sentinel remained in ${file}`);
+    process.exit(1);
+  }
+  // esbuild keeps the suffix as a template: `; report-uri ${CSP_REPORT_PATH}`.
+  const direct = text.includes('report-uri /api/csp-report/');
+  const templated = text.includes('report-uri ${') && text.includes('"/api/csp-report/"');
+  if (direct || templated) workerHasReportUri = true;
+}
+if (!workerHasReportUri) {
+  console.error('csp.mjs: Worker bundle is missing report-uri /api/csp-report/');
   process.exit(1);
 }
 
@@ -187,5 +213,5 @@ mkdirSync(wellKnown, { recursive: true });
 writeFileSync(path.join(wellKnown, 'csp-policy.txt'), `${policy}\n`);
 
 console.log(
-  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s)`,
+  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s); Worker policy ${policy.length + CSP_REPORT_SUFFIX.length} chars (report-uri on the Worker only)`,
 );

@@ -12,6 +12,16 @@ Lookup counts below use a public DNS-over-HTTPS query to `https://cloudflare-dns
 
 `v=spf1 include:_spf.protonmail.ch include:spf.mailersend.net mx ~all`
 
+**Live lookup, 9 Dec 2026 (dns.google)**
+
+`v=spf1 include:_spf.protonmail.ch include:_spf.mailersend.net mx ~all`
+
+`_spf.mailersend.net` resolves to `v=spf1 ip4:212.11.79.0/24 ~all`. Public DNS does not return the export's `spf.mailersend.net` (no underscore), so the permerror described below is not the live failure mode. The include is a real MailerSend range.
+
+**Code audit, 9 Dec 2026**
+
+This repository, `.env.example`, and GitHub Actions have no MailerSend SDK, env var, webhook, or sender. Lead delivery in code is Attio, with optional Web3Forms. `SITE_CHECK_WEBHOOK_URL` can point at n8n; that URL is a Worker secret and is not in the repo, so n8n and Clay flows were not audited. Do not delete the MailerSend include until the owner confirms those flows do not send as `@cybercon-solutions.com`.
+
 **Proposed record (DNS only)**
 
 `v=spf1 include:_spf.protonmail.ch ~all`
@@ -20,7 +30,7 @@ Lookup counts below use a public DNS-over-HTTPS query to `https://cloudflare-dns
 
 Keep `~all`. DMARC at the apex is already `p=reject`. Changing the SPF tail to `-all` does not add a useful check for receivers that enforce DMARC, and it can reject a forwarded message before DMARC is evaluated.
 
-`include:spf.mailersend.net` is in the export. The repository has no MailerSend sender. Phase 1 did not leave a written finding under `docs/security/`. A public lookup of `spf.mailersend.net` TXT returned NXDOMAIN (status 3). RFC 7208 treats that name error as a permanent error, so evaluation stops and never reaches `mx` or `~all`. Proton’s own sending IPs still match the first include and can pass. Any later sender does not. Remove the MailerSend include after the owner confirms MailerSend is unused. If it is still used, the live include name is `_spf.mailersend.net` (`v=spf1 ip4:212.11.79.0/24 ~all`), not `spf.mailersend.net`. Do not put that on the apex while Resend is the `send` subdomain.
+`include:spf.mailersend.net` is in the export. The repository has no MailerSend sender (see the 9 Dec 2026 audit above). A public lookup of `spf.mailersend.net` TXT returned NXDOMAIN (status 3) on 8 Dec 2026. Live DNS on 9 Dec 2026 uses `_spf.mailersend.net` instead, so this permerror is the export's failure mode, not the current public record. RFC 7208 treats that name error as a permanent error, so evaluation stops and never reaches `mx` or `~all`. Proton’s own sending IPs still match the first include and can pass. Any later sender does not. Remove the MailerSend include after the owner confirms MailerSend is unused. If it is still used, the live include name is `_spf.mailersend.net` (`v=spf1 ip4:212.11.79.0/24 ~all`), not `spf.mailersend.net`. Do not put that on the apex while Resend is the `send` subdomain.
 
 `mx` asks receivers to treat the apex MX hosts as authorized senders. Proton sends through `include:_spf.protonmail.ch`, which is a list of `ip4` ranges plus one nested include. The export does not show mail submitted from `mail.protonmail.ch` or `mailsec.protonmail.ch` themselves. Drop `mx`.
 

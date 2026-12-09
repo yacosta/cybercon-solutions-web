@@ -117,6 +117,20 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
 export const CSP_VALUE = CSP_POLICY_SENTINEL;
 
 /**
+ * Violation reports for HTML that the Worker serves.
+ * Kept off `buildCspPolicy` because the hashed policy is already at Cloudflare's
+ * 2000-character `_headers` line cap. `scripts/csp.mjs` replaces only the sentinel;
+ * this suffix stays in the bundle. The path keeps Astro's trailing slash so the
+ * POST is not redirected.
+ */
+export const CSP_REPORT_PATH = '/api/csp-report/';
+
+export const CSP_REPORT_SUFFIX = `; report-uri ${CSP_REPORT_PATH}; report-to csp`;
+
+/** Reporting API group. Separate from Cloudflare's NEL `Report-To` header. */
+export const CSP_REPORTING_ENDPOINTS_VALUE = `csp="${CSP_REPORT_PATH}"`;
+
+/**
  * Non-CSP security headers for middleware and `public/_headers`.
  *
  * Content-Security-Policy is applied only via middleware (`applySecurityHeaders`)
@@ -134,6 +148,8 @@ export const SECURITY_HEADER_ENTRIES: ReadonlyArray<readonly [string, string]> =
   // Extra hardening (not required by securityheaders.com).
   ['X-Permitted-Cross-Domain-Policies', 'none'],
   ['Cross-Origin-Opener-Policy', 'same-origin'],
+  ['Cross-Origin-Resource-Policy', 'same-origin'],
+  ['Reporting-Endpoints', CSP_REPORTING_ENDPOINTS_VALUE],
 ];
 
 export type ApplySecurityHeadersOptions = {
@@ -149,7 +165,7 @@ export function applySecurityHeaders(
   for (const [name, value] of SECURITY_HEADER_ENTRIES) {
     headers.set(name, value);
   }
-  headers.set('Content-Security-Policy', CSP_VALUE);
+  headers.set('Content-Security-Policy', CSP_VALUE + CSP_REPORT_SUFFIX);
   headers.delete('Content-Security-Policy-Report-Only');
   if (options.https) {
     headers.set('Strict-Transport-Security', HSTS_VALUE);
