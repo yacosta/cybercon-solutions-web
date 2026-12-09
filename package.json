@@ -19,7 +19,8 @@
     "cf:purge-cache": "node scripts/purge-cloudflare-cache.mjs",
     "seo:lengths": "node scripts/seo-lengths.mjs",
     "seo:verify": "node scripts/seo-verify.mjs",
-    "sbom": "npx --yes @cyclonedx/cyclonedx-npm --output-file docs/security/sbom.cdx.json"
+    "sbom": "npx --yes @cyclonedx/cyclonedx-npm --output-file docs/security/sbom.cdx.json",
+    "test:headers": "node --experimental-strip-types --test scripts/security-headers.test.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.3",

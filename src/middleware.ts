@@ -6,6 +6,7 @@ import {
 } from './lib/auth0';
 import { getPageMarkdown } from './lib/markdown-pages';
 import { isMtaStsPolicyPath, proxyMtaStsPolicy } from './lib/mta-sts-policy';
+import { finalizeWorkerResponse } from './lib/security-headers';
 
 const agentLinkHeader = [
   '</.well-known/api-catalog>; rel="api-catalog"',
@@ -53,53 +54,11 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
 
   const response = await next();
   const headers = new Headers(response.headers);
-  if (context.request.headers.get('sec-gpc') === '1') {
-    const secure = context.url.protocol === 'https:' ? '; Secure' : '';
-    headers.append(
-      'set-cookie',
-      `cybercon_gpc=1; Path=/; Max-Age=86400; SameSite=Lax${secure}`,
-    );
-  }
   headers.set('vary', mergeVary(headers.get('vary'), 'Accept'));
   if (!headers.has('link')) {
     headers.set('link', agentLinkHeader);
   } else {
     headers.set('link', `${headers.get('link')}, ${agentLinkHeader}`);
-  }
-  // Security / a11y-friendly baseline headers for Pages
-  headers.set('x-content-type-options', 'nosniff');
-  headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  headers.set(
-    'permissions-policy',
-    'geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()',
-  );
-  headers.set('x-frame-options', 'DENY');
-  headers.set('x-permitted-cross-domain-policies', 'none');
-  headers.set('cross-origin-opener-policy', 'same-origin');
-  if (context.url.protocol === 'https:') {
-    // No includeSubDomains and no preload: those need an explicit zone review.
-    headers.set('strict-transport-security', 'max-age=15552000');
-  }
-  // Report-Only CSP — tighten to enforce after live violation review.
-  if (!headers.has('content-security-policy-report-only')) {
-    headers.set(
-      'content-security-policy-report-only',
-      [
-        "default-src 'self'",
-        "base-uri 'self'",
-        "object-src 'none'",
-        "frame-ancestors 'none'",
-        "form-action 'self'",
-        "img-src 'self' data: blob: https:",
-        "font-src 'self' data:",
-        "style-src 'self' 'unsafe-inline'",
-        "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://assets.apollo.io https://d-code.liadm.com https://cdnjs.cloudflare.com",
-        "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://challenges.cloudflare.com https://api.web3forms.com https://*.apollo.io https://aplo-evnt.com https://generativelanguage.googleapis.com",
-        "frame-src 'self' https://challenges.cloudflare.com https://calendly.com https://*.calendly.com",
-        "media-src 'self' blob:",
-        "worker-src 'self' blob:",
-      ].join('; '),
-    );
   }
 
   return new Response(response.body, {
@@ -182,7 +141,23 @@ const mtaStsMiddleware = defineMiddleware(async (context, next) => {
   });
 });
 
-export const onRequest = sequence(mtaStsMiddleware, markdownMiddleware, authMiddleware);
+/**
+ * Production responses are finalized in the Cloudflare handler so static HTML
+ * (returned before middleware) gets the same policy. This wrapper covers
+ * `astro dev`, which does not run that handler.
+ */
+const devSecurityHeaders = defineMiddleware(async (context, next) => {
+  const response = await next();
+  if (!import.meta.env.DEV) return response;
+  return finalizeWorkerResponse(context.request, response);
+});
+
+export const onRequest = sequence(
+  devSecurityHeaders,
+  mtaStsMiddleware,
+  markdownMiddleware,
+  authMiddleware,
+);
 
 declare namespace App {
   interface Locals {
