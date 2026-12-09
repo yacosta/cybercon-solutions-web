@@ -59,7 +59,7 @@ export const trustContent = {
         heading: 'Website controls',
         list: [
           'HTTPS with HSTS (max-age one year, includeSubDomains, preload-ready).',
-          'Content-Security-Policy is Report-Only while we collect live violation samples; framing, referrer, permissions, and nosniff headers are enforced.',
+          'Enforcing Content-Security-Policy with hashed inline scripts (no script-src unsafe-inline or unsafe-eval); framing, referrer, permissions, and nosniff headers are enforced.',
           'Non-essential analytics and marketing trackers stay off until the visitor opts in. Global Privacy Control rejects both unless this site already has a stored choice on the current consent version.',
           'The client area fails closed (HTTP 503) when Auth0 is not configured — there is no fake login path.',
           'Lead forms and visitor tools share rate limits and reject cross-site state-changing POSTs.',
@@ -146,7 +146,7 @@ export const trustContent = {
         heading: 'Controles del sitio web',
         list: [
           'HTTPS con HSTS (max-age de un año, includeSubDomains, listo para preload).',
-          'Content-Security-Policy está en Report-Only mientras reunimos muestras reales de violaciones; se aplican encabezados de framing, referrer, permissions y nosniff.',
+          'Content-Security-Policy se aplica de forma estricta con hashes de scripts en línea (sin unsafe-inline ni unsafe-eval en script-src); se aplican encabezados de framing, referrer, permissions y nosniff.',
           'Los rastreadores no esenciales de analítica y marketing permanecen apagados hasta que el visitante opte por activarlos. Global Privacy Control rechaza ambos salvo que este sitio ya tenga una elección guardada en la versión actual de consentimiento.',
           'El área de clientes falla en cerrado (HTTP 503) cuando Auth0 no está configurado — no hay una ruta de inicio de sesión falsa.',
           'Los formularios de leads y las herramientas para visitantes comparten límites de tasa y rechazan POST que cambien estado desde otros sitios.',

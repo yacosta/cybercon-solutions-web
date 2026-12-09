@@ -83,23 +83,7 @@ const featured = services.slice(0, 4);
 	<Footer slot="footer" locale="en" t={enMessages} />
 </BaseLayout>
 
-<script is:inline>
-	(function () {
-		var isEs = location.pathname === '/es' || location.pathname.indexOf('/es/') === 0;
-		var show = document.getElementById(isEs ? 'nf-es' : 'nf-en');
-		var hide = document.getElementById(isEs ? 'nf-en' : 'nf-es');
-		if (show) show.hidden = false;
-		if (hide) hide.hidden = true;
-		if (isEs && show) {
-			document.documentElement.lang = 'es';
-			if (show.dataset.docTitle) document.title = show.dataset.docTitle;
-			if (show.dataset.docDescription) {
-				var meta = document.querySelector('meta[name="description"]');
-				if (meta) meta.setAttribute('content', show.dataset.docDescription);
-			}
-		}
-	})();
-</script>
+<script src="/js/not-found.js" defer></script>
 
 <style>
 	.not-found {

@@ -51,30 +51,7 @@ const reviewHref = locale === 'es' ? '/es/assessment/' : '/assessment/';
   </section>
 </article>
 
-<script>
-  type ConsentWindow = Window & {
-    cyberconConsent?: { allows: (category: string) => boolean };
-    cyberconAttribution?: {
-      track?: (name: string, detail?: Record<string, string>) => void;
-    };
-  };
-
-  const trackPricing = (name: string, detail?: Record<string, string>) => {
-    const consent = (window as ConsentWindow).cyberconConsent;
-    if (!consent?.allows('analytics')) return;
-    (window as ConsentWindow).cyberconAttribution?.track?.(name, detail);
-  };
-
-  document.querySelectorAll('[data-pricing-track]').forEach((node) => {
-    node.addEventListener('click', () => {
-      if (!(node instanceof HTMLElement)) return;
-      const name = node.dataset.pricingTrack;
-      if (!name) return;
-      const tier = node.dataset.pricingTier;
-      trackPricing(name, tier ? { tier } : undefined);
-    });
-  });
-</script>
+<script src="/js/pricing-track.js" defer></script>
 
 <style>
   .pricing-page {

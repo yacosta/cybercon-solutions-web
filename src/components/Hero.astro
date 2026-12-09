@@ -90,45 +90,7 @@ const posterSizes = '100vw';
   </div>
 </section>
 
-<script>
-  function loadHeroVideo() {
-    const video = document.querySelector('.hero-video');
-    if (!(video instanceof HTMLVideoElement)) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      video.remove();
-      return;
-    }
-    // Skip ~1MB WebM on narrow viewports / Save-Data — poster is the LCP image.
-    const narrow = window.matchMedia('(max-width: 768px)').matches;
-    const connection = /** @type {{ saveData?: boolean } | undefined } */ (
-      'connection' in navigator ? navigator.connection : undefined
-    );
-    if (narrow || connection?.saveData) {
-      video.remove();
-      return;
-    }
-    const source = video.querySelector('source[data-src]');
-    if (source instanceof HTMLSourceElement && source.dataset.src) {
-      source.src = source.dataset.src;
-      source.removeAttribute('data-src');
-      video.load();
-      video
-        .play()
-        .then(() => {
-          video.classList.add('is-playing');
-        })
-        .catch(() => {
-          /* Autoplay blocked — prioritized poster image stays visible */
-        });
-    }
-  }
-
-  if (document.readyState === 'complete') {
-    setTimeout(loadHeroVideo, 200);
-  } else {
-    window.addEventListener('load', () => setTimeout(loadHeroVideo, 200), { once: true });
-  }
-</script>
+<script src="/js/hero-video.js" defer></script>
 
 <style>
   .hero {
