@@ -1,6 +1,8 @@
 # Security assessment and remediation
 
-Date: 2026-12-07  
+Date: 2026-12-07
+
+Header max-age and the CSP allowlist in the sections below describe this report's date. The current policy is `src/lib/security-headers.ts` (HSTS `max-age=31536000`, report-only CSP with script hashes). See `docs/security/HANDOFF.md`.  
 Target: `cybercon-solutions-web` (Astro on Cloudflare Workers)  
 Scope: application code, dependency lockfile, and HTTP controls the Worker sets.  
 Production was not deployed. Merging this branch to `main` would deploy it; that waits on approval of this report.
