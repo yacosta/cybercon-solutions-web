@@ -344,6 +344,7 @@ export const en = {
     privacy: 'Privacy & Cookies',
     accessibility: 'Accessibility',
     terms: 'Terms',
+    trust: 'Trust Center',
     sitemap: 'Sitemap',
     cookies: 'Cookie settings',
     search: 'Search',

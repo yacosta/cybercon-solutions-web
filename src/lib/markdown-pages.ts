@@ -1,6 +1,7 @@
 import { accessibilityContent } from '../data/accessibility';
 import { privacyContent } from '../data/privacy';
 import { termsContent } from '../data/terms';
+import { trustContent } from '../data/trust';
 import { services } from '../data/services';
 import {
   comparisonRows,
@@ -311,6 +312,10 @@ info@cybercon-solutions.com · (754) 300-9786 · Cooper City y Davie, Florida
   '/accessibility': accessibilityToMarkdown('en'),
   '/es/accessibility/': accessibilityToMarkdown('es'),
   '/es/accessibility': accessibilityToMarkdown('es'),
+  '/trust/': trustToMarkdown('en'),
+  '/trust': trustToMarkdown('en'),
+  '/es/trust/': trustToMarkdown('es'),
+  '/es/trust': trustToMarkdown('es'),
   '/terms/': termsToMarkdown('en'),
   '/terms': termsToMarkdown('en'),
   '/es/terms/': termsToMarkdown('es'),
@@ -635,6 +640,49 @@ function termsToMarkdown(locale: 'en' | 'es'): string {
     }
     if (section.list) {
       for (const item of section.list) parts.push(`- ${item}`);
+      parts.push('');
+    }
+    if (section.after) parts.push(section.after, '');
+  }
+
+  return parts.join('\n');
+}
+
+function trustToMarkdown(locale: 'en' | 'es'): string {
+  const trust = trustContent[locale];
+  const parts = [
+    '---',
+    `title: "${trust.metaTitle}"`,
+    `description: "${trust.metaDescription}"`,
+    '---',
+    '',
+    `# ${trust.title}`,
+    '',
+    trust.lastUpdated,
+    '',
+    trust.intro,
+  ];
+
+  for (const section of trust.sections) {
+    parts.push('', `## ${section.heading}`, '');
+    if (section.body) parts.push(section.body, '');
+    if (section.contact) {
+      const c = section.contact;
+      parts.push(
+        c.org,
+        `${c.mailingLabel}: ${c.mailing}`,
+        `${c.emailLabel}: ${c.email}`,
+        `${c.phoneLabel}: ${c.phoneDisplay}`,
+        `${c.formLabel}: ${c.formHref}`,
+        '',
+      );
+    }
+    if (section.list) {
+      for (const item of section.list) parts.push(`- ${item}`);
+      parts.push('');
+    }
+    if (section.links) {
+      for (const link of section.links) parts.push(`- [${link.label}](${link.href})`);
       parts.push('');
     }
     if (section.after) parts.push(section.after, '');

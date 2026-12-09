@@ -57,6 +57,8 @@ Service is available in **English and Spanish**.
 - About the founder: https://cybercon-solutions.com/about/
 - Spanish site: https://cybercon-solutions.com/es/
 - Contact: https://cybercon-solutions.com/contact/
+- Trust Center: https://cybercon-solutions.com/trust/
+- security.txt: https://cybercon-solutions.com/.well-known/security.txt
 
 ## How to reference us
 

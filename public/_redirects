@@ -19,6 +19,9 @@
 /es/terms.html /es/terms/ 301
 /terms-and-conditions.html /terms/ 301
 /es/terms-and-conditions.html /es/terms/ 301
+/trust.html /trust/ 301
+/es/trust.html /es/trust/ 301
+/security.txt /.well-known/security.txt 301
 
 # --- High-value marketing URLs: permanent trailing-slash + .html 301s ---
 # Overrides Workers assets force-trailing-slash (307) so GSC consolidates to canonicals.
@@ -363,6 +366,12 @@
 # GSC validation failed on /es/privacy/ (Jul 2026) when slash variants / temp redirects split signals.
 /privacy /privacy/ 301
 /es/privacy /es/privacy/ 301
+/trust /trust/ 301
+/es/trust /es/trust/ 301
+/confianza /es/trust/ 301
+/confianza/ /es/trust/ 301
+/es/confianza /es/trust/ 301
+/es/confianza/ /es/trust/ 301
 /privacy-policy-terms-of-service-and-third-party-links /privacy/ 301
 /privacy-policy-terms-of-service-and-third-party-links/ /privacy/ 301
 /es/privacy-policy-terms-of-service-and-third-party-links /es/privacy/ 301
@@ -519,6 +528,7 @@
 /industries/healthcare-clinics/index.html /industries/healthcare-clinics/ 301
 /industries/legal-professional-services/index.html /industries/legal-professional-services/ 301
 /privacy/index.html /privacy/ 301
+/trust/index.html /trust/ 301
 /services/ai-consulting/index.html /services/ai-consulting/ 301
 /services/ai-integration/index.html /services/ai-integration/ 301
 /services/ai-security/index.html /services/ai-security/ 301
@@ -568,6 +578,7 @@
 /es/industries/healthcare-clinics/index.html /es/industries/healthcare-clinics/ 301
 /es/industries/legal-professional-services/index.html /es/industries/legal-professional-services/ 301
 /es/privacy/index.html /es/privacy/ 301
+/es/trust/index.html /es/trust/ 301
 /es/services/ai-consulting/index.html /es/services/ai-consulting/ 301
 /es/services/ai-integration/index.html /es/services/ai-integration/ 301
 /es/services/ai-security/index.html /es/services/ai-security/ 301
