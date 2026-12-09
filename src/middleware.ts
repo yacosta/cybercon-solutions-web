@@ -47,7 +47,7 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
         'cache-control': 'public, max-age=300',
         link: agentLinkHeader,
       });
-      applySecurityHeaders(headers, { https: context.url.protocol === 'https:' });
+      applySecurityHeaders(headers);
       return new Response(md, { status: 200, headers });
     }
   }
@@ -67,7 +67,7 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
   } else {
     headers.set('link', `${headers.get('link')}, ${agentLinkHeader}`);
   }
-  applySecurityHeaders(headers, { https: context.url.protocol === 'https:' });
+  applySecurityHeaders(headers);
 
   return new Response(response.body, {
     status: response.status,
@@ -138,7 +138,7 @@ const mtaStsMiddleware = defineMiddleware(async (context, next) => {
   if (context.url.hostname !== MTA_STS_HOST) return next();
   const response = mtaStsResponse(context.url.pathname, runtimeEnv('MTA_STS_MODE'));
   const headers = new Headers(response.headers);
-  applySecurityHeaders(headers, { https: context.url.protocol === 'https:' });
+  applySecurityHeaders(headers);
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

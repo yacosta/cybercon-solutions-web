@@ -72,15 +72,23 @@ async function checkSecurityHeaders() {
     fail(`${label} — middleware must import and call applySecurityHeaders`);
     return;
   }
-  if (!moduleSource.includes('CSP_REPORT_ONLY_VALUE') || !moduleSource.includes('max-age=31536000')) {
-    fail(`${label} — security-headers module missing CSP or 1-year HSTS`);
+  if (!moduleSource.includes('CSP_REPORT_ONLY_VALUE')) {
+    fail(`${label} — security-headers module missing CSP`);
+    return;
+  }
+  // Edge owns HSTS. Flag actual header assignments, not prose that forbids them.
+  const hstsAssignment =
+    /Strict-Transport-Security\s*:/.test(headersFile) ||
+    /['"]Strict-Transport-Security['"]/.test(moduleSource) ||
+    /['"]Strict-Transport-Security['"]/.test(middleware);
+  if (hstsAssignment) {
+    fail(`${label} — HSTS must not be set in code (Cloudflare Edge Certificates owns it)`);
     return;
   }
   const requiredInHeaders = [
     'X-Frame-Options: SAMEORIGIN',
     'Referrer-Policy: strict-origin-when-cross-origin',
     'Permissions-Policy:',
-    'Strict-Transport-Security: max-age=31536000; includeSubDomains; preload',
     'X-Content-Type-Options: nosniff',
     'Content-Security-Policy-Report-Only:',
     '# BEGIN security-headers',
@@ -88,6 +96,19 @@ async function checkSecurityHeaders() {
   const missing = requiredInHeaders.filter((needle) => !headersFile.includes(needle));
   if (missing.length > 0) {
     fail(`${label} — public/_headers missing: ${missing.join(', ')} (run npm run sync:security-headers)`);
+    return;
+  }
+  const securityTxt = path.join(root, 'public/.well-known/security.txt');
+  if (!existsSync(securityTxt)) {
+    fail(`${label} — public/.well-known/security.txt missing`);
+    return;
+  }
+  const securityTxtBody = await readFile(securityTxt, 'utf8');
+  if (
+    !securityTxtBody.includes('mailto:security@cybercon-solutions.com') ||
+    !securityTxtBody.includes('Canonical: https://cybercon-solutions.com/.well-known/security.txt')
+  ) {
+    fail(`${label} — security.txt missing Contact or Canonical`);
     return;
   }
   const distHeaders = path.join(root, 'dist/client/_headers');
