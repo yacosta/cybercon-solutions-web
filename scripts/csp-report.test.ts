@@ -15,6 +15,9 @@ test('enforcing policy includes the report route and blocks inline scripts', () 
   assert.match(policy, /frame-src[^;]*https:\/\/calendly\.com/);
   assert.equal(/script-src[^;]*'unsafe-inline'/.test(policy), false);
   assert.match(policy, /script-src[^;]*'wasm-unsafe-eval'/);
+  assert.equal(/script-src[^;]*google-analytics\.com/.test(policy), false);
+  assert.match(policy, /img-src[^;]*https:\/\/www\.google-analytics\.com/);
+  assert.match(policy, /connect-src[^;]*https:\/\/www\.google-analytics\.com/);
 });
 
 test('worker suffix points at the trailing-slash report route', () => {

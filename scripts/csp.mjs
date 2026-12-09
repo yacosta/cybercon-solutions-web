@@ -3,7 +3,8 @@
  * After `astro build`, inventory every HTML file under dist/client, hash each
  * remaining inline <script> (skip JSON-LD / external src), build the enforcing
  * Content-Security-Policy, and:
- *   1. Write it into dist/client/_headers (must be ≤2000 chars — Cloudflare limit)
+ *   1. Write it into dist/client/_headers (the full line, including the header
+ *      name, must be ≤2000 chars — Cloudflare limit)
  *   2. Replace CSP_POLICY_SENTINEL inside dist/server so middleware matches
  *   3. Write dist/client/.well-known/csp-policy.txt for debugging / curl checks
  *
@@ -103,13 +104,14 @@ function upsertCspInHeaders(fileText, policy) {
     )
     .join('\n');
 
-  if (policy.length <= 2000) {
+  const headerLine = `  Content-Security-Policy: ${policy}`;
+  if (headerLine.length <= 2000) {
     block = block.replace(
       /^( {2}X-Content-Type-Options:[^\n]*\n)/m,
-      `$1  Content-Security-Policy: ${policy}\n`,
+      `$1${headerLine}\n`,
     );
     if (!/^ {2}Content-Security-Policy:/m.test(block)) {
-      block = block.replace(/\n$/, '\n') + `  Content-Security-Policy: ${policy}\n`;
+      block = block.replace(/\n$/, '\n') + `${headerLine}\n`;
     }
   }
 
@@ -136,10 +138,12 @@ if (hashes.length === 0) {
 }
 
 const policy = buildCspPolicy(hashes);
+// Cloudflare rejects the whole _headers line, not the policy value alone.
+const cspHeaderLine = `  Content-Security-Policy: ${policy}`;
 
-if (policy.length > 2000) {
+if (cspHeaderLine.length > 2000) {
   console.error(
-    `csp.mjs: policy is ${policy.length} chars — over Cloudflare _headers 2000 limit. Externalize more inline scripts.`,
+    `csp.mjs: _headers CSP line is ${cspHeaderLine.length} chars (policy ${policy.length}) — over Cloudflare's 2000 limit. Externalize more inline scripts.`,
   );
   process.exit(1);
 }
@@ -202,7 +206,9 @@ if (existsSync(headersPath)) {
   const headersBefore = readFileSync(headersPath, 'utf8');
   const headersAfter = upsertCspInHeaders(headersBefore, policy);
   writeFileSync(headersPath, headersAfter);
-  console.log(`csp.mjs: wrote Content-Security-Policy to dist/client/_headers (${policy.length} chars)`);
+  console.log(
+    `csp.mjs: wrote Content-Security-Policy to dist/client/_headers (line ${cspHeaderLine.length} chars, policy ${policy.length})`,
+  );
 }
 
 // 3) Debug artifact (also proves the build produced a hashed policy)
@@ -211,5 +217,5 @@ mkdirSync(wellKnown, { recursive: true });
 writeFileSync(path.join(wellKnown, 'csp-policy.txt'), `${policy}\n`);
 
 console.log(
-  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s); policy ${policy.length} chars including report-uri`,
+  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s); _headers line ${cspHeaderLine.length} chars`,
 );

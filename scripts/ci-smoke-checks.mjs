@@ -138,8 +138,8 @@ async function checkSecurityHeaders() {
       fail(`${label} — enforcing CSP must include report-uri /api/csp-report/ and report-to csp`);
       return;
     }
-    if (policy.length > 2000) {
-      fail(`${label} — CSP is ${policy.length} chars; Cloudflare _headers max is 2000`);
+    if (/script-src[^;]*google-analytics\.com/.test(policy)) {
+      fail(`${label} — script-src must not list www.google-analytics.com (gtag loads from googletagmanager.com)`);
       return;
     }
   } else if (existsSync(path.join(root, 'dist/client'))) {
@@ -152,8 +152,13 @@ async function checkSecurityHeaders() {
       fail(`${label} — dist/client/_headers still has Report-Only CSP or sentinel`);
       return;
     }
-    if (!built.includes('Content-Security-Policy:') || !built.includes('sha256-')) {
+    const cspLine = built.split('\n').find((line) => line.startsWith('  Content-Security-Policy:'));
+    if (!cspLine || !cspLine.includes('sha256-')) {
       fail(`${label} — dist/client/_headers missing hashed Content-Security-Policy`);
+      return;
+    }
+    if (cspLine.length > 2000) {
+      fail(`${label} — CSP _headers line is ${cspLine.length} chars; Cloudflare max is 2000`);
       return;
     }
   }

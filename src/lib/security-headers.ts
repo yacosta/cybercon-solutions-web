@@ -37,7 +37,6 @@ export const CSP_POLICY_SENTINEL = '@@CSP_ENFORCE_VALUE@@';
 export const CSP_SCRIPT_ORIGINS = [
   'https://challenges.cloudflare.com', // Turnstile api.js
   'https://www.googletagmanager.com', // gtag.js loader (after analytics consent)
-  'https://www.google-analytics.com', // legacy GA script URL if referenced
   'https://assets.apollo.io', // Apollo website tracker (after marketing consent)
   'https://d-code.liadm.com', // LiveIntent, loaded by Apollo when can_track allows
 ] as const;
@@ -121,8 +120,10 @@ export const CSP_VALUE = CSP_POLICY_SENTINEL;
 /**
  * Violation reports. Included in `buildCspPolicy` so asset HTML (`_headers`) and
  * the Worker send the same policy. The path keeps Astro's trailing slash so the
- * POST is not redirected. `https://www.calendly.com` is omitted from frame-src
- * so this suffix still fits Cloudflare's 2000-character `_headers` line.
+ * POST is not redirected. Cloudflare counts the whole `_headers` line, including
+ * `  Content-Security-Policy: `. `https://www.calendly.com` is omitted from
+ * frame-src, and the unused analytics script host is omitted from script-src,
+ * so that line stays at or under 2000 characters.
  */
 export const CSP_REPORT_PATH = '/api/csp-report/';
 
