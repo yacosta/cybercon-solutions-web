@@ -23,16 +23,6 @@ const reviewHref = locale === 'es' ? '/es/assessment/' : '/assessment/';
 ---
 
 <article class="pricing-page" data-pagefind-body={PRICING_PUBLISHED ? true : undefined}>
-  {
-    !PRICING_PUBLISHED && (
-      <div class="container">
-        <p class="draft-banner" role="status">
-          <strong>{copy.draftTitle[locale]}.</strong> {copy.draftBody[locale]}
-        </p>
-      </div>
-    )
-  }
-
   <header class="pricing-hero">
     <div class="container">
       <p class="eyebrow">{copy.eyebrow[locale]}</p>
@@ -90,16 +80,6 @@ const reviewHref = locale === 'es' ? '/es/assessment/' : '/assessment/';
   .pricing-page {
     padding-bottom: var(--section-pad-y);
     overflow-x: clip;
-  }
-
-  .draft-banner {
-    margin: 1.25rem 0 0;
-    padding: 0.9rem 1rem;
-    background: var(--white);
-    border-left: 6px solid var(--coral);
-    border-radius: var(--radius-sm);
-    color: var(--navy);
-    font-size: 1.05rem;
   }
 
   .pricing-hero {

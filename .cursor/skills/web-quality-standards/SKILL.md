@@ -211,7 +211,7 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 
 Dollar figures for managed IT live only in `src/data/pricing.ts`. Web design packages stay in `src/data/web-design-page.ts`.
 
-- `PRICING_PUBLISHED` defaults to `false` while rates are placeholders. In that state `/pricing/` and `/es/pricing/` render with `noindex, nofollow`, stay out of `sitemap.txt`, and stay out of the header, footer, managed-IT teaser, and cybersecurity / IT consulting “See managed IT pricing” links. The page shows a visible draft banner. This is the one marketing `noindex` exception; do not index placeholder prices.
+- `PRICING_PUBLISHED` defaults to `false` while rates are placeholders. In that state `/pricing/` and `/es/pricing/` render with `noindex, nofollow`, stay out of `sitemap.txt`, and stay out of the header, footer, managed-IT teaser, and cybersecurity / IT consulting “See managed IT pricing” links. Do not put a draft or placeholder banner on the page. This is the one marketing `noindex` exception; do not index placeholder prices.
 - Spanish canonical is `/es/pricing/` so `BaseLayout` hreflang keeps working. `/es/precios/` and `/precios/` 301 there.
 - The managed IT “what’s included” list keeps `id="included"`. The homepage “See what managed IT includes” link points at `/services/managed-it/#included`.
 - Estimator submissions reuse `POST /api/assessment/` (same Turnstile, caps, and lead sink). Do not add a second lead endpoint.
