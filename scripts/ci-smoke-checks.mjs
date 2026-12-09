@@ -57,15 +57,30 @@ async function checkHealthDetailOrAboutPresent() {
 }
 
 async function checkSecurityHeaders() {
-  const label = 'security headers present in src/middleware.ts';
-  const middlewarePath = path.join(root, 'src/middleware.ts');
-  if (!existsSync(middlewarePath)) {
-    fail(`${label} — src/middleware.ts not found`);
+  const label = 'shared security header policy is report-only and wired into the Worker';
+  const policyPath = path.join(root, 'src/lib/security-headers.ts');
+  const pluginPath = path.join(root, 'scripts/vite-gpc-cookie.mjs');
+  const headersPath = path.join(root, 'public/_headers');
+  if (!existsSync(policyPath) || !existsSync(pluginPath) || !existsSync(headersPath)) {
+    fail(`${label} — policy, plugin, or _headers missing`);
     return;
   }
-  const source = await readFile(middlewarePath, 'utf8');
-  const required = ['content-security-policy-report-only', 'x-frame-options'];
-  const missing = required.filter((needle) => !source.includes(needle));
+  const policy = await readFile(policyPath, 'utf8');
+  const plugin = await readFile(pluginPath, 'utf8');
+  const headers = await readFile(headersPath, 'utf8');
+  const required = [
+    'export const ENFORCE_CSP = false',
+    "HSTS_VALUE = 'max-age=31536000'",
+    'finalizeWorkerResponse',
+    "frame-ancestors 'none'",
+  ];
+  const missing = required.filter((needle) => !policy.includes(needle));
+  const hsts = policy.match(/HSTS_VALUE = '([^']*)'/);
+  if (hsts && (hsts[1].includes('includeSubDomains') || hsts[1].includes('preload'))) {
+    missing.push('HSTS value must not include includeSubDomains or preload');
+  }
+  if (!plugin.includes('finalizeWorkerResponse')) missing.push('handler plugin call');
+  if (!headers.includes('# BEGIN generated-security-headers')) missing.push('generated _headers block');
   if (missing.length > 0) {
     fail(`${label} — missing: ${missing.join(', ')}`);
     return;

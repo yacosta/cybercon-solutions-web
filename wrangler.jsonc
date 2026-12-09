@@ -15,7 +15,10 @@
 		"html_handling": "force-trailing-slash",
 		// Serve prerendered 404.html for unknown static routes.
 		"not_found_handling": "404-page",
-		// HTML documents hit the Worker so Sec-GPC can set cybercon_gpc.
+		// Slash HTML (/ and /about/) hits the Worker so security headers and
+		// Sec-GPC run in finalizeWorkerResponse. Legacy *.html URLs stay on
+		// the asset worker so public/_redirects can 301 them; those responses
+		// get the same baseline from the generated _headers block.
 		// Images, fonts, JS, and CSS stay on the asset worker.
 		// .txt is not excluded: /.well-known/mta-sts.txt is proxied from Proton.
 		"run_worker_first": [
