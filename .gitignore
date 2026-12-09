@@ -1,8 +1,9 @@
 node_modules/
 dist/
 .astro/
-.env
-.env.local
+# Every env file, including .env.production and .env.local. Keep the example tracked.
+.env*
+!.env.example
 .dev.vars
 .dev.vars.*
 *.pem

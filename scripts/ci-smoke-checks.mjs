@@ -10,6 +10,7 @@
  * Usage: node scripts/ci-smoke-checks.mjs
  */
 
+import { execFileSync } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -211,8 +212,29 @@ async function checkCanonicalRedirects() {
   ok(label);
 }
 
+function checkCredentialFilesGitignored() {
+  const label = 'credential env files are gitignored and .env.example stays tracked';
+  const ignored = ['.env', '.env.local', '.env.production', '.dev.vars', '.dev.vars.local'];
+  for (const file of ignored) {
+    try {
+      execFileSync('git', ['check-ignore', '-q', '--', file], { cwd: root });
+    } catch {
+      fail(`${label} — ${file} is not ignored`);
+      return;
+    }
+  }
+  try {
+    execFileSync('git', ['check-ignore', '-q', '--', '.env.example'], { cwd: root });
+    fail(`${label} — .env.example is ignored`);
+    return;
+  } catch {
+    ok(label);
+  }
+}
+
 async function main() {
   console.log('Running CI smoke checks…');
+  checkCredentialFilesGitignored();
   await checkHomepageBuiltAndNotPlaceholder();
   await checkHealthDetailOrAboutPresent();
   await checkSecurityHeaders();
