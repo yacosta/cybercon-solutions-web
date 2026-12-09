@@ -6,11 +6,11 @@
  *   `public/_headers` for prerendered pages and static assets (those paths
  *   skip Astro middleware via the Cloudflare adapter ASSETS fallback).
  *
+ * HSTS is owned by Cloudflare SSL/TLS → Edge Certificates — do not set
+ * Strict-Transport-Security here (it would fight or duplicate the edge value).
+ *
  * CSP stays Report-Only until a live violation sample is reviewed.
  */
-
-/** HSTS: 1 year + includeSubDomains + preload (preload list minimum). */
-export const HSTS_VALUE = 'max-age=31536000; includeSubDomains; preload';
 
 export const X_FRAME_OPTIONS_VALUE = 'SAMEORIGIN';
 
@@ -56,7 +56,7 @@ export const CSP_REPORT_ONLY_VALUE = [
   "frame-src 'self' https://challenges.cloudflare.com https://calendly.com https://*.calendly.com",
 ].join('; ');
 
-/** Headers that apply on every response (HSTS is HTTPS-only — see applySecurityHeaders). */
+/** Headers applied on every Worker/static response (HSTS excluded — edge owns it). */
 export const SECURITY_HEADER_ENTRIES: ReadonlyArray<readonly [string, string]> = [
   ['X-Frame-Options', X_FRAME_OPTIONS_VALUE],
   ['Referrer-Policy', REFERRER_POLICY_VALUE],
@@ -68,27 +68,14 @@ export const SECURITY_HEADER_ENTRIES: ReadonlyArray<readonly [string, string]> =
   ['Cross-Origin-Opener-Policy', 'same-origin'],
 ];
 
-export type ApplySecurityHeadersOptions = {
-  /** Set Strict-Transport-Security only for HTTPS responses. */
-  https: boolean;
-};
-
 /** Mutates `headers` in place with the shared security policy. */
-export function applySecurityHeaders(
-  headers: Headers,
-  options: ApplySecurityHeadersOptions,
-): void {
+export function applySecurityHeaders(headers: Headers): void {
   for (const [name, value] of SECURITY_HEADER_ENTRIES) {
     headers.set(name, value);
-  }
-  if (options.https) {
-    headers.set('Strict-Transport-Security', HSTS_VALUE);
   }
 }
 
 /** Cloudflare `_headers` / Pages-style lines for the `/*` catch-all block. */
 export function securityHeadersFileLines(): string[] {
-  const lines = SECURITY_HEADER_ENTRIES.map(([name, value]) => `  ${name}: ${value}`);
-  lines.push(`  Strict-Transport-Security: ${HSTS_VALUE}`);
-  return lines;
+  return SECURITY_HEADER_ENTRIES.map(([name, value]) => `  ${name}: ${value}`);
 }
