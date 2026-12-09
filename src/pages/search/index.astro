@@ -27,27 +27,11 @@ const t = getMessages(locale);
   <Footer slot="footer" locale={locale} t={t} />
 </BaseLayout>
 
-<script is:inline>
-  (async function () {
-    var mount = document.getElementById('search');
-    if (!mount) return;
-    try {
-      var css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = '/pagefind/pagefind-ui.css';
-      document.head.appendChild(css);
-      await import('/pagefind/pagefind-ui.js');
-      new window.PagefindUI({
-        element: '#search',
-        showSubResults: true,
-        autofocus: true,
-      });
-    } catch (e) {
-      mount.innerHTML =
-        '<p>Search isn’t available right now. Please try again in a moment.</p>';
-    }
-  })();
-</script>
+<script
+  src="/js/pagefind-mount.js"
+  data-unavailable="Search isn’t available right now. Please try again in a moment."
+  defer
+></script>
 
 <style>
   .search-page {

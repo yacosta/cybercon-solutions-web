@@ -72,8 +72,16 @@ async function checkSecurityHeaders() {
     fail(`${label} — middleware must import and call applySecurityHeaders`);
     return;
   }
-  if (!moduleSource.includes('CSP_REPORT_ONLY_VALUE') || !moduleSource.includes('max-age=31536000')) {
-    fail(`${label} — security-headers module missing CSP or 1-year HSTS`);
+  if (
+    !moduleSource.includes('CSP_POLICY_SENTINEL') ||
+    !moduleSource.includes('buildCspPolicy') ||
+    !moduleSource.includes('max-age=31536000')
+  ) {
+    fail(`${label} — security-headers module missing enforcing CSP builder or 1-year HSTS`);
+    return;
+  }
+  if (moduleSource.includes('CSP_REPORT_ONLY_VALUE')) {
+    fail(`${label} — Report-Only CSP must be removed (use enforcing Content-Security-Policy)`);
     return;
   }
   const requiredInHeaders = [
@@ -82,7 +90,6 @@ async function checkSecurityHeaders() {
     'Permissions-Policy:',
     'Strict-Transport-Security: max-age=31536000; includeSubDomains; preload',
     'X-Content-Type-Options: nosniff',
-    'Content-Security-Policy-Report-Only:',
     '# BEGIN security-headers',
   ];
   const missing = requiredInHeaders.filter((needle) => !headersFile.includes(needle));
@@ -90,11 +97,39 @@ async function checkSecurityHeaders() {
     fail(`${label} — public/_headers missing: ${missing.join(', ')} (run npm run sync:security-headers)`);
     return;
   }
+  if (headersFile.includes('Content-Security-Policy-Report-Only:')) {
+    fail(`${label} — public/_headers still has Report-Only CSP`);
+    return;
+  }
+  // public/_headers omits CSP (hashes are build-time); dist/client/_headers gets them from csp.mjs.
+  const cspArtifact = path.join(root, 'dist/client/.well-known/csp-policy.txt');
   const distHeaders = path.join(root, 'dist/client/_headers');
+  if (existsSync(cspArtifact)) {
+    const policy = await readFile(cspArtifact, 'utf8');
+    if (!policy.includes("default-src 'self'") || !policy.includes('sha256-')) {
+      fail(`${label} — dist/client/.well-known/csp-policy.txt missing hashed enforcing CSP`);
+      return;
+    }
+    if (/script-src[^;]*'unsafe-inline'/.test(policy)) {
+      fail(`${label} — script-src must not contain 'unsafe-inline'`);
+      return;
+    }
+    if (policy.length > 2000) {
+      fail(`${label} — CSP is ${policy.length} chars; Cloudflare _headers max is 2000`);
+      return;
+    }
+  } else if (existsSync(path.join(root, 'dist/client'))) {
+    fail(`${label} — dist/client/.well-known/csp-policy.txt missing after build (run scripts/csp.mjs)`);
+    return;
+  }
   if (existsSync(distHeaders)) {
     const built = await readFile(distHeaders, 'utf8');
-    if (!built.includes('Content-Security-Policy-Report-Only:')) {
-      fail(`${label} — dist/client/_headers missing CSP-Report-Only after build`);
+    if (built.includes('Content-Security-Policy-Report-Only:') || built.includes('@@CSP_ENFORCE_VALUE@@')) {
+      fail(`${label} — dist/client/_headers still has Report-Only CSP or sentinel`);
+      return;
+    }
+    if (!built.includes('Content-Security-Policy:') || !built.includes('sha256-')) {
+      fail(`${label} — dist/client/_headers missing hashed Content-Security-Policy`);
       return;
     }
   }

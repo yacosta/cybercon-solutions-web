@@ -1,10 +1,7 @@
 ---
 /**
- * Apollo.io website tracker — company identification (global) and, when
- * Apollo's can_track endpoint allows it, LiveIntent person matching.
- * Loads only after the marketing category is on. Not tied to analytics.
- *
- * App ID is public (client-side). Override with PUBLIC_APOLLO_APP_ID; set to "off" to disable.
+ * Apollo.io website tracker. External /js/apollo.js for CSP 'self'.
+ * App ID is public. Override with PUBLIC_APOLLO_APP_ID; set to "off" to disable.
  */
 const DEFAULT_APOLLO_APP_ID = '6a6e50678e136000204b9146';
 const envAppId = (import.meta.env.PUBLIC_APOLLO_APP_ID as string | undefined)?.trim();
@@ -13,31 +10,5 @@ const apolloAppId = disabled ? '' : envAppId || DEFAULT_APOLLO_APP_ID;
 ---
 
 {apolloAppId && (
-  <script define:vars={{ apolloAppId }} is:inline>
-    (function () {
-      var loaded = false;
-
-      function loadApollo() {
-        if (loaded || !apolloAppId) return;
-        if (!window.cyberconConsent || !window.cyberconConsent.allows('marketing')) return;
-        loaded = true;
-        var n = Math.random().toString(36).substring(7);
-        var o = document.createElement('script');
-        o.src = 'https://assets.apollo.io/micro/website-tracker/tracker.iife.js?nocache=' + n;
-        o.async = true;
-        o.defer = true;
-        o.onload = function () {
-          if (window.trackingFunctions && typeof window.trackingFunctions.onLoad === 'function') {
-            window.trackingFunctions.onLoad({ appId: apolloAppId });
-          }
-        };
-        document.head.appendChild(o);
-      }
-
-      loadApollo();
-      window.addEventListener('cybercon:consent', function (event) {
-        if (event.detail && event.detail.marketing) loadApollo();
-      });
-    })();
-  </script>
+  <script src="/js/apollo.js" data-apollo-app-id={apolloAppId} defer></script>
 )}

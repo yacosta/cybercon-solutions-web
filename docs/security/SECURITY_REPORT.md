@@ -29,7 +29,7 @@ Actors: anonymous visitors, cross-site pages, dependency supply chain, and opera
 | A02 | Cryptographic failures | Medium, fixed | Health-detail bearer and Auth0 `state` use a fixed-length SHA-256 compare. Auth0 login now sends PKCE S256. |
 | A03 | Injection | Medium, fixed | Header search escaped HTML before `innerHTML`. Lead subjects strip CR/LF. Chat reply text stays `textContent`. Chat links allow only same-site paths and `tel:+`. |
 | A04 | Insecure design | Medium, fixed | State-changing POSTs reject `Sec-Fetch-Site: cross-site`. JSON bodies are capped. |
-| A05 | Security misconfiguration | Medium, partial | Worker sets `nosniff`, `DENY` framing, Referrer-Policy, Permissions-Policy, COOP, and HSTS on HTTPS (`max-age=15552000`). CSP stays report-only. See authorization list. |
+| A05 | Security misconfiguration | Low, partial | Worker / `_headers` set `nosniff`, `SAMEORIGIN` framing, Referrer-Policy, Permissions-Policy, COOP, and HSTS (`max-age=31536000; includeSubDomains; preload`). Enforcing CSP is hashed at build time (`scripts/csp.mjs`) without `script-src 'unsafe-inline'`. See authorization list. |
 | A06 | Vulnerable components | High, fixed | `npm audit` was 4 high and 2 moderate (Astro XSS advisory through 7.4.6, `ws` DoS via Wrangler/Miniflare, `fast-xml-parser`). Lockfile now resolves `astro@7.4.14` and `wrangler@4.171.1`. `npm audit` reports 0 vulnerabilities. |
 | A07 | Identification and authentication | Medium, fixed | PKCE added. Session cookie remains HttpOnly, Secure on HTTPS, SameSite=Lax, 8 hours. Auth0 host must be a public hostname. |
 | A08 | Integrity | Low | No unsigned remote scripts beyond the existing consent-gated analytics and Turnstile list. |
@@ -58,7 +58,7 @@ Assessment and contact fields are length-capped. A message over 4,000 characters
 
 ## Phase 7 — Infrastructure controls in code
 
-HTTPS responses from the Worker now send `Strict-Transport-Security: max-age=15552000` without `includeSubDomains` and without `preload`. Permissions-Policy also disables payment, USB, and interest-cohort. `X-Permitted-Cross-Domain-Policies: none` is set. CSP remains `Content-Security-Policy-Report-Only` with the existing allowlist, including `unsafe-inline`, because enforcing it without a production violation sample can break Zaraz or a third-party tag that is not in the list.
+HTTPS responses send `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`. Permissions-Policy disables camera/microphone/geolocation/payment/usb. `X-Permitted-Cross-Domain-Policies: none` is set. CSP is enforced (`Content-Security-Policy`) with build-time sha256 hashes for remaining inline scripts, `'wasm-unsafe-eval'` for Pagefind, explicit third-party origins, and `style-src 'unsafe-inline'` only (Observatory-neutral).
 
 ## Phase 8 — What shipped, what was verified, what needs you
 
@@ -79,7 +79,7 @@ HTTPS responses from the Worker now send `Strict-Transport-Security: max-age=155
 ### Verified locally
 
 - Helper checks: secret compare, hostname rejection, webhook URL rules, cross-site detection, subject newline stripping.
-- `GET /api/health/` → 200 `{ ok, time }` with nosniff, `X-Frame-Options: DENY`, Referrer-Policy, and report-only CSP. No HSTS on local HTTP, which is correct.
+- `GET /api/health/` → 200 `{ ok, time }` with nosniff, `X-Frame-Options: SAMEORIGIN`, Referrer-Policy, and enforcing CSP.
 - `GET /api/health/detail/` and `?token=` → 404 while the token is unset.
 - `GET /client/` and `GET /es/client/` → 503.
 - Cross-site assessment POST → 403. Valid assessment and contact POSTs → `{ ok: true }` with the email redacted in the dev log and a newline in the company collapsed. Oversized body → 413. IP-literal site check → 400. `example.com` site check → 200, grade C, email logged as `***@example.com`.
@@ -93,14 +93,14 @@ Pagefind is not available on `astro dev`, so the search panel correctly says sea
 2. **Health monitors** that call `/api/health/detail?token=` must switch to `Authorization: Bearer`. Query tokens are no longer accepted.
 3. **Auth0 login smoke test** after deploy: one successful login and logout. PKCE is new.
 4. **HSTS `includeSubDomains` and preload** are not set. They need a review of every hostname, including `mta-sts.cybercon-solutions.com`, before they are safe.
-5. **Enforcing CSP** stays deferred. The report-only policy is unchanged. Turn it on only after a live violation sample shows every real script, frame, and connect origin.
+5. **Enforcing CSP** is on via `scripts/csp.mjs` (hashed inline scripts + `/public/js` externals). Keep the policy ≤2000 characters for Cloudflare `_headers`.
 6. **Edge rate limits.** Cache API caps are best-effort. A Cloudflare WAF rate limit on `/api/chat`, `/api/site-check`, `/api/breach-check`, `/api/email-auth`, `/api/assessment`, and `/api/contact` is still the hard stop.
 7. **Chat Turnstile** is still optional until the third user message, so the launcher stays usable. Tightening that changes lead flow and was left as a product choice.
 8. **Workers traces** are not enabled. Turning them on is an observability and cost change, not required for these fixes.
 
 ### Residual risk accepted
 
-- CSP `unsafe-inline` remains in the report-only policy because pages use inline scripts. A nonce policy would need a Worker HTML rewrite.
+- CSP `script-src` uses hashes + `'self'` + explicit hosts (no `'unsafe-inline'`). Prefer new logic in `/public/js` so the hash list stays under the Cloudflare `_headers` limit.
 - Cache-based rate limits can be evaded by many IPs. That is why item 6 is an edge control.
 - Site check still fetches the public homepage the visitor names. That is the feature. Private addresses and off-host redirects are refused. Production also has `global_fetch_strictly_public`.
 - Chat can still be prompt-injected. Replies are plain text, links are allowlisted, and the model is not given secrets.
