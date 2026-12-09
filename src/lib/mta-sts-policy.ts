@@ -42,6 +42,7 @@ const textHeaders = {
 /**
  * Policy file, or 404 for every other path on the MTA-STS host.
  * Never redirects and never asks for credentials.
+ * Full security headers are applied by middleware around this response.
  */
 export function mtaStsResponse(pathname: string, modeRaw: string | undefined | null): Response {
   if (!isMtaStsPolicyPath(pathname)) {

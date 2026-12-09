@@ -57,18 +57,46 @@ async function checkHealthDetailOrAboutPresent() {
 }
 
 async function checkSecurityHeaders() {
-  const label = 'security headers present in src/middleware.ts';
+  const label = 'shared security headers wired in middleware + public/_headers';
   const middlewarePath = path.join(root, 'src/middleware.ts');
-  if (!existsSync(middlewarePath)) {
-    fail(`${label} — src/middleware.ts not found`);
+  const modulePath = path.join(root, 'src/lib/security-headers.ts');
+  const headersPath = path.join(root, 'public/_headers');
+  if (!existsSync(middlewarePath) || !existsSync(modulePath) || !existsSync(headersPath)) {
+    fail(`${label} — missing middleware, security-headers module, or _headers`);
     return;
   }
-  const source = await readFile(middlewarePath, 'utf8');
-  const required = ['content-security-policy-report-only', 'x-frame-options'];
-  const missing = required.filter((needle) => !source.includes(needle));
-  if (missing.length > 0) {
-    fail(`${label} — missing: ${missing.join(', ')}`);
+  const middleware = await readFile(middlewarePath, 'utf8');
+  const moduleSource = await readFile(modulePath, 'utf8');
+  const headersFile = await readFile(headersPath, 'utf8');
+  if (!middleware.includes("from './lib/security-headers'") || !middleware.includes('applySecurityHeaders')) {
+    fail(`${label} — middleware must import and call applySecurityHeaders`);
     return;
+  }
+  if (!moduleSource.includes('CSP_REPORT_ONLY_VALUE') || !moduleSource.includes('max-age=31536000')) {
+    fail(`${label} — security-headers module missing CSP or 1-year HSTS`);
+    return;
+  }
+  const requiredInHeaders = [
+    'X-Frame-Options: SAMEORIGIN',
+    'Referrer-Policy: strict-origin-when-cross-origin',
+    'Permissions-Policy:',
+    'Strict-Transport-Security: max-age=31536000; includeSubDomains; preload',
+    'X-Content-Type-Options: nosniff',
+    'Content-Security-Policy-Report-Only:',
+    '# BEGIN security-headers',
+  ];
+  const missing = requiredInHeaders.filter((needle) => !headersFile.includes(needle));
+  if (missing.length > 0) {
+    fail(`${label} — public/_headers missing: ${missing.join(', ')} (run npm run sync:security-headers)`);
+    return;
+  }
+  const distHeaders = path.join(root, 'dist/client/_headers');
+  if (existsSync(distHeaders)) {
+    const built = await readFile(distHeaders, 'utf8');
+    if (!built.includes('Content-Security-Policy-Report-Only:')) {
+      fail(`${label} — dist/client/_headers missing CSP-Report-Only after build`);
+      return;
+    }
   }
   ok(label);
 }

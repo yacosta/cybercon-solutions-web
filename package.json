@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node scripts/apply-sitemap-lastmod.mjs && node scripts/write-sitemap-txt.mjs && node scripts/check-canonical-redirects.mjs && npm run pagefind",
+    "build": "node --experimental-strip-types scripts/sync-security-headers.mjs && astro build && node scripts/apply-sitemap-lastmod.mjs && node scripts/write-sitemap-txt.mjs && node scripts/check-canonical-redirects.mjs && npm run pagefind",
+    "sync:security-headers": "node --experimental-strip-types scripts/sync-security-headers.mjs",
     "pagefind": "pagefind --site dist/client --output-path dist/client/pagefind",
     "preview": "astro preview",
     "astro": "astro",

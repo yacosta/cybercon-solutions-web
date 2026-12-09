@@ -7,6 +7,7 @@ import {
 import { getPageMarkdown } from './lib/markdown-pages';
 import { runtimeEnv } from './lib/env';
 import { MTA_STS_HOST, mtaStsResponse } from './lib/mta-sts-policy';
+import { applySecurityHeaders } from './lib/security-headers';
 
 const agentLinkHeader = [
   '</.well-known/api-catalog>; rel="api-catalog"',
@@ -39,16 +40,15 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
     const md = getPageMarkdown(context.url.pathname);
     if (md) {
       const tokens = Math.ceil(md.length / 4);
-      return new Response(md, {
-        status: 200,
-        headers: {
-          'content-type': 'text/markdown; charset=utf-8',
-          'vary': 'Accept',
-          'x-markdown-tokens': String(tokens),
-          'cache-control': 'public, max-age=300',
-          link: agentLinkHeader,
-        },
+      const headers = new Headers({
+        'content-type': 'text/markdown; charset=utf-8',
+        vary: 'Accept',
+        'x-markdown-tokens': String(tokens),
+        'cache-control': 'public, max-age=300',
+        link: agentLinkHeader,
       });
+      applySecurityHeaders(headers, { https: context.url.protocol === 'https:' });
+      return new Response(md, { status: 200, headers });
     }
   }
 
@@ -67,41 +67,7 @@ const markdownMiddleware = defineMiddleware(async (context, next) => {
   } else {
     headers.set('link', `${headers.get('link')}, ${agentLinkHeader}`);
   }
-  // Security / a11y-friendly baseline headers for Pages
-  headers.set('x-content-type-options', 'nosniff');
-  headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  headers.set(
-    'permissions-policy',
-    'geolocation=(), microphone=(), camera=(), payment=(), usb=(), interest-cohort=()',
-  );
-  headers.set('x-frame-options', 'DENY');
-  headers.set('x-permitted-cross-domain-policies', 'none');
-  headers.set('cross-origin-opener-policy', 'same-origin');
-  if (context.url.protocol === 'https:') {
-    // No includeSubDomains and no preload: those need an explicit zone review.
-    headers.set('strict-transport-security', 'max-age=15552000');
-  }
-  // Report-Only CSP — tighten to enforce after live violation review.
-  if (!headers.has('content-security-policy-report-only')) {
-    headers.set(
-      'content-security-policy-report-only',
-      [
-        "default-src 'self'",
-        "base-uri 'self'",
-        "object-src 'none'",
-        "frame-ancestors 'none'",
-        "form-action 'self'",
-        "img-src 'self' data: blob: https:",
-        "font-src 'self' data:",
-        "style-src 'self' 'unsafe-inline'",
-        "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://assets.apollo.io https://d-code.liadm.com https://cdnjs.cloudflare.com",
-        "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://challenges.cloudflare.com https://api.web3forms.com https://*.apollo.io https://aplo-evnt.com https://generativelanguage.googleapis.com",
-        "frame-src 'self' https://challenges.cloudflare.com https://calendly.com https://*.calendly.com",
-        "media-src 'self' blob:",
-        "worker-src 'self' blob:",
-      ].join('; '),
-    );
-  }
+  applySecurityHeaders(headers, { https: context.url.protocol === 'https:' });
 
   return new Response(response.body, {
     status: response.status,
@@ -170,7 +136,14 @@ const mtaStsMiddleware = defineMiddleware(async (context, next) => {
   // Dev server reaches this. Production returns the same response from the
   // Worker entry before Astro turns a missing asset into the HTML 404 page.
   if (context.url.hostname !== MTA_STS_HOST) return next();
-  return mtaStsResponse(context.url.pathname, runtimeEnv('MTA_STS_MODE'));
+  const response = mtaStsResponse(context.url.pathname, runtimeEnv('MTA_STS_MODE'));
+  const headers = new Headers(response.headers);
+  applySecurityHeaders(headers, { https: context.url.protocol === 'https:' });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 });
 
 export const onRequest = sequence(mtaStsMiddleware, markdownMiddleware, authMiddleware);
