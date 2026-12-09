@@ -7,11 +7,12 @@ import {
   buildCspPolicy,
 } from '../src/lib/security-headers.ts';
 
-test('hashed policy stays free of reporting directives', () => {
+test('enforcing policy includes the report route and blocks inline scripts', () => {
   const policy = buildCspPolicy(["'sha256-abc'"]);
-  assert.equal(policy.includes('report-uri'), false);
-  assert.equal(policy.includes('report-to'), false);
-  assert.equal(policy.includes('unsafe-inline') && policy.includes('script-src'), true);
+  assert.match(policy, /report-uri \/api\/csp-report\//);
+  assert.match(policy, /report-to csp/);
+  assert.equal(policy.includes('www.calendly.com'), false);
+  assert.match(policy, /frame-src[^;]*https:\/\/calendly\.com/);
   assert.equal(/script-src[^;]*'unsafe-inline'/.test(policy), false);
   assert.match(policy, /script-src[^;]*'wasm-unsafe-eval'/);
 });

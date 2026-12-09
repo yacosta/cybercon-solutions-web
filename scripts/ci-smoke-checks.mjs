@@ -88,9 +88,9 @@ async function checkSecurityHeaders() {
     !moduleSource.includes("Cross-Origin-Resource-Policy', 'same-origin'") ||
     !moduleSource.includes("CSP_REPORT_PATH = '/api/csp-report/'") ||
     !moduleSource.includes('report-uri ${CSP_REPORT_PATH}') ||
-    !moduleSource.includes('CSP_VALUE + CSP_REPORT_SUFFIX')
+    !moduleSource.includes('headers.set(\'Content-Security-Policy\', CSP_VALUE)')
   ) {
-    fail(`${label} — missing CORP or Worker CSP report-uri /api/csp-report/`);
+    fail(`${label} — missing CORP or CSP report-uri /api/csp-report/`);
     return;
   }
   const layout = await readFile(path.join(root, 'src/layouts/BaseLayout.astro'), 'utf8');
@@ -134,8 +134,8 @@ async function checkSecurityHeaders() {
       fail(`${label} — script-src must not contain 'unsafe-inline'`);
       return;
     }
-    if (policy.includes('report-uri') || policy.includes('report-to')) {
-      fail(`${label} — hashed _headers CSP must not include report-uri (Worker suffix only)`);
+    if (!policy.includes('report-uri /api/csp-report/') || !policy.includes('report-to csp')) {
+      fail(`${label} — enforcing CSP must include report-uri /api/csp-report/ and report-to csp`);
       return;
     }
     if (policy.length > 2000) {

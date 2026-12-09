@@ -63,11 +63,10 @@ export const CSP_CONNECT_ORIGINS = [
   'https://aplo-evnt.com', // Apollo/LiveIntent event sink
 ] as const;
 
-/** Iframes: Turnstile challenge + optional Calendly embed. */
+/** Iframes: Turnstile challenge + Calendly embed (calendly.com, not www). */
 export const CSP_FRAME_ORIGINS = [
   'https://challenges.cloudflare.com',
   'https://calendly.com',
-  'https://www.calendly.com',
 ] as const;
 
 /**
@@ -88,7 +87,7 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
   // wasm-unsafe-eval: Pagefind header/search WASM (not unsafe-eval — Observatory-safe).
   const scriptSrc = ["'self'", "'wasm-unsafe-eval'", ...CSP_SCRIPT_ORIGINS, ...hashes].join(' ');
 
-  return [
+  const directives = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
@@ -107,6 +106,9 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
     `connect-src 'self' ${CSP_CONNECT_ORIGINS.join(' ')}`,
     `frame-src 'self' ${CSP_FRAME_ORIGINS.join(' ')}`,
   ].join('; ');
+  // Same string is written to dist/client/_headers. HTML is served as an asset,
+  // so a Worker-only suffix never reaches the browser.
+  return `${directives}${CSP_REPORT_SUFFIX}`;
 }
 
 /**
@@ -117,11 +119,10 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
 export const CSP_VALUE = CSP_POLICY_SENTINEL;
 
 /**
- * Violation reports for HTML that the Worker serves.
- * Kept off `buildCspPolicy` because the hashed policy is already at Cloudflare's
- * 2000-character `_headers` line cap. `scripts/csp.mjs` replaces only the sentinel;
- * this suffix stays in the bundle. The path keeps Astro's trailing slash so the
- * POST is not redirected.
+ * Violation reports. Included in `buildCspPolicy` so asset HTML (`_headers`) and
+ * the Worker send the same policy. The path keeps Astro's trailing slash so the
+ * POST is not redirected. `https://www.calendly.com` is omitted from frame-src
+ * so this suffix still fits Cloudflare's 2000-character `_headers` line.
  */
 export const CSP_REPORT_PATH = '/api/csp-report/';
 
@@ -165,7 +166,7 @@ export function applySecurityHeaders(
   for (const [name, value] of SECURITY_HEADER_ENTRIES) {
     headers.set(name, value);
   }
-  headers.set('Content-Security-Policy', CSP_VALUE + CSP_REPORT_SUFFIX);
+  headers.set('Content-Security-Policy', CSP_VALUE);
   headers.delete('Content-Security-Policy-Report-Only');
   if (options.https) {
     headers.set('Strict-Transport-Security', HSTS_VALUE);

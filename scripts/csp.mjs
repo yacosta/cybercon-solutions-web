@@ -28,7 +28,7 @@ const serverDir = path.join(root, 'dist/server');
 const headersPath = path.join(clientDir, '_headers');
 const modulePath = path.join(root, 'src/lib/security-headers.ts');
 
-const { buildCspPolicy, CSP_POLICY_SENTINEL, CSP_REPORT_SUFFIX } = await import(
+const { buildCspPolicy, CSP_POLICY_SENTINEL } = await import(
   pathToFileURL(modulePath).href
 );
 
@@ -145,10 +145,8 @@ if (policy.length > 2000) {
 }
 
 // 1) Replace sentinel in the Worker bundle (middleware CSP_VALUE).
-// The bundle appends CSP_REPORT_SUFFIX in source. esbuild may fold that into
-// one string (`"@@CSP…@@; report-uri …"`), so a bare-token replace is required
-// after the quoted-literal replace. Replace the sentinel with the _headers
-// policy only — the suffix is already in the string.
+// buildCspPolicy already includes report-uri, so asset _headers and the Worker match.
+// A bare-token replace covers a sentinel that esbuild folded into a longer string.
 const quotedSentinel = JSON.stringify(CSP_POLICY_SENTINEL);
 const quotedPolicy = JSON.stringify(policy);
 const singleSentinel = `'${CSP_POLICY_SENTINEL}'`;
@@ -213,5 +211,5 @@ mkdirSync(wellKnown, { recursive: true });
 writeFileSync(path.join(wellKnown, 'csp-policy.txt'), `${policy}\n`);
 
 console.log(
-  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s); Worker policy ${policy.length + CSP_REPORT_SUFFIX.length} chars (report-uri on the Worker only)`,
+  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s); policy ${policy.length} chars including report-uri`,
 );
