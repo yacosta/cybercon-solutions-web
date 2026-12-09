@@ -67,6 +67,8 @@ Founder-leadership results: work Yezid Acosta led as an internal CIO/CISO before
 - [RSS (English)](https://cybercon-solutions.com/rss.xml): English blog feed
 - [RSS (español)](https://cybercon-solutions.com/es/rss.xml): Feed del blog en español
 - [Contact](https://cybercon-solutions.com/contact/): Contact form, phone, and mailing details
+- [Trust Center](https://cybercon-solutions.com/trust/): Vulnerability disclosure, security.txt, website and email controls
+- [security.txt](https://cybercon-solutions.com/.well-known/security.txt): RFC 9116 vulnerability contact file
 
 ## Agent discovery
 
