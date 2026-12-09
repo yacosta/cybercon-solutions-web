@@ -3,7 +3,6 @@ import { privacyContent } from '../data/privacy';
 import { termsContent } from '../data/terms';
 import { services } from '../data/services';
 import {
-  PRICING_PUBLISHED,
   comparisonRows,
   formatFromPrice,
   getPricingFaqs,
@@ -679,11 +678,6 @@ function pricingMarkdown(locale: 'en' | 'es'): string {
   const faqs = getPricingFaqs()
     .map((faq) => `### ${faq.question[locale]}\n\n${faq.answer[locale]}`)
     .join('\n\n');
-  const draft = PRICING_PUBLISHED
-    ? ''
-    : locale === 'es'
-      ? `> ${pricingCopy.draftTitle.es}. ${pricingCopy.draftBody.es}\n\n`
-      : `> ${pricingCopy.draftTitle.en}. ${pricingCopy.draftBody.en}\n\n`;
   const rows = comparisonRows()
     .map((row) => {
       const marks = row.includedIn
@@ -704,7 +698,7 @@ description: "${description}"
 
 # ${pricingCopy.heroTitle[locale]}
 
-${draft}${pricingCopy.heroLede[locale]}
+${pricingCopy.heroLede[locale]}
 
 ## ${pricingCopy.tiersHeading[locale]}
 

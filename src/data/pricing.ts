@@ -244,14 +244,6 @@ export const pricingCopy = {
   },
   breadcrumb: { en: 'Pricing', es: 'Precios' },
   navLabel: { en: 'Pricing', es: 'Precios' },
-  draftTitle: {
-    en: 'Draft pricing — not yet published',
-    es: 'Precios en borrador — aún no publicados',
-  },
-  draftBody: {
-    en: 'These figures are placeholders until Cybercon confirms them.',
-    es: 'Estas cifras son provisionales hasta que Cybercon las confirme.',
-  },
   eyebrow: { en: 'Managed IT', es: 'TI administrada' },
   heroTitle: {
     en: 'Managed IT pricing, published.',
