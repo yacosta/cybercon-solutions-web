@@ -1,0 +1,95 @@
+Source: Cloudflare DNS dashboard paste for cybercon-solutions.com, “Showing 1-18 of 18”, supplied at the start of this security program.
+This file was not in the repository. It is stored here so later notes can cite one export.
+Records below are the export. A name that does not appear here is not in the export.
+DNSSEC DS was checked separately with a public DNS-over-HTTPS query and is not part of this export.
+
+AAAA
+Proxied
+www.cybercon-solutions.com
+100::
+TTL Auto
+CNAME
+DNS only
+protonmail2._domainkey.cybercon-solutions.com
+protonmail2.domainkey.dw3xutsvub66cfm5hhfjccjqwruakmjmxjv3gw6vnut5os7646vyq.domains.proton.ch
+TTL Auto
+CNAME
+DNS only
+protonmail3._domainkey.cybercon-solutions.com
+protonmail3.domainkey.dw3xutsvub66cfm5hhfjccjqwruakmjmxjv3gw6vnut5os7646vyq.domains.proton.ch
+TTL Auto
+CNAME
+DNS only
+protonmail._domainkey.cybercon-solutions.com
+protonmail.domainkey.dw3xutsvub66cfm5hhfjccjqwruakmjmxjv3gw6vnut5os7646vyq.domains.proton.ch
+TTL Auto
+MX
+DNS only
+@
+mailsec.protonmail.ch
+TTL Auto·Priority 20
+MX
+DNS only
+@
+mail.protonmail.ch
+TTL Auto·Priority 10
+MX
+DNS only
+send.cybercon-solutions.com
+feedback-smtp.us-east-1.amazonses.com
+TTL 1 hr·Priority 10
+MX
+DNS only
+www.cybercon-solutions.com
+mailsec.protonmail.ch
+TTL Auto·Priority 20
+MX
+DNS only
+www.cybercon-solutions.com
+mail.protonmail.ch
+TTL Auto·Priority 10
+TXT
+DNS only
+@
+v=spf1 include:_spf.protonmail.ch include:spf.mailersend.net mx ~all
+TTL Auto
+TXT
+DNS only
+@
+google-site-verification=vyzePU4ppCNw4rVjO4aBNYbgBQNgplhcChDhkaf9hmQ
+TTL Auto
+TXT
+DNS only
+@
+protonmail-verification=9892694601f5a57b6d581380b877b0ad16633f18
+TTL Auto
+TXT
+DNS only
+_dmarc.cybercon-solutions.com
+"v=DMARC1; p=reject"
+TTL Auto
+TXT
+DNS only
+resend._domainkey.cybercon-solutions.com
+"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDPygJe6mWHTqKXHw8cFIw2upoNmHQybFsDNW27+E1HTz4fm2AVdWGKAF5v4qka6ikCvk47qSXJcRV48XMAlN/7ZqwswnLTNth90ggMm8eEGL60v//PWxEHp3CH7hVyiNhY71XN3INOBLLawneGx6DMA7UUmor+Se3M5kOuCnCmoQIDAQAB"
+TTL 1 hr
+TXT
+DNS only
+send.cybercon-solutions.com
+"v=spf1 include:amazonses.com ~all"
+TTL 1 hr
+TXT
+DNS only
+www.cybercon-solutions.com
+protonmail-verification=9892694601f5a57b6d581380b877b0ad16633f18
+TTL Auto
+Worker
+Proxied
+@
+1cc102e780a06e62889355657c4c1a5d488055a8
+TTL Auto
+Worker
+Proxied
+mta-sts.cybercon-solutions.com
+e10c6dec0709f473b3320357852afb46708d4ce0
+TTL Auto

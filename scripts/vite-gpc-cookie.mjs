@@ -29,7 +29,8 @@ function withGpc(request, response) {
     [
       'export async function handle(request, env, context) {',
       `export async function handle(request, env, context) {
-	if (isMtaStsPolicyPath(new URL(request.url).pathname)) return proxyMtaStsPolicy();`,
+	const mtaStsUrl = new URL(request.url);
+	if (mtaStsUrl.hostname === 'mta-sts.cybercon-solutions.com') return mtaStsResponse(mtaStsUrl.pathname, env && env.MTA_STS_MODE);`,
     ],
     ['if (staticAsset) return staticAsset;', 'if (staticAsset) return withGpc(request, staticAsset);'],
     ['if (asset) return asset;', 'if (asset) return withGpc(request, asset);'],
@@ -46,7 +47,7 @@ function withGpc(request, response) {
       const path = id.split('?')[0];
       if (!path.includes('node_modules/@astrojs/cloudflare/dist/utils/handler.js')) return null;
       if (code.includes('function withGpc(request, response)')) return null;
-      let next = `import { isMtaStsPolicyPath, proxyMtaStsPolicy } from ${JSON.stringify(policyModule)};\n${code}`;
+      let next = `import { mtaStsResponse } from ${JSON.stringify(policyModule)};\n${code}`;
       for (const [from, to] of replacements) {
         if (!next.includes(from)) {
           throw new Error(`gpc cookie plugin: expected snippet missing in ${path}: ${from}`);

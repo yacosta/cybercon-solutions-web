@@ -205,7 +205,7 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 - Do not send the lookup to a third-party DMARC vendor. The resolver is Cloudflare DNS (`cloudflare-dns.com`).
 - Do not claim the score is a penetration test or that publishing the missing records alone stops phishing of real mailboxes.
 - The follow-up (`intent: lead`) re-reads DNS and writes the CRM. Check the email-DNS daily cap and `checkFormRateLimits` before either, and increment both only after a successful read. Do not return `{ ok: true }` ahead of those checks.
-- This domain’s MTA-STS host proxies `https://mta-sts.protonmail.ch/.well-known/mta-sts.txt` from the Worker entry (`scripts/vite-gpc-cookie.mjs` injects it ahead of Astro’s HTML 404). Discovery is a CNAME `_mta-sts` → `_mta-sts.protonmail.ch`, not a copied TXT id. Do not replace that with a static policy file or a hand-maintained id. `.txt` stays out of the `run_worker_first` exclusions so that path reaches the Worker.
+- This domain’s MTA-STS policy is generated in the Worker (`src/lib/mta-sts-policy.ts`), not proxied from Proton. `MTA_STS_MODE` is `testing` unless it is exactly `enforce`. Testing `max_age` is 86400; enforce is 1209600. MX lines are `mail.protonmail.ch` and `mailsec.protonmail.ch` (the apex MX hosts in the zone export). Response is HTTP 200, `text/plain; charset=utf-8`, `Cache-Control: max-age=300`, CRLF body, no redirect. Any other path on `mta-sts.cybercon-solutions.com` is 404. Do not restore the Proton fetch. `_mta-sts` discovery and TLS-RPT are DNS changes in `docs/security/DNS-EMAIL-REMEDIATION.md`; deploy must not write them. `.txt` stays out of the `run_worker_first` exclusions so the policy path reaches the Worker.
 
 ## Checklist before finishing UI/perf/SEO work
 

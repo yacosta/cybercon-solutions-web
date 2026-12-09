@@ -46,6 +46,9 @@ jobs:
       - name: CI smoke checks
         run: node scripts/ci-smoke-checks.mjs
 
+      - name: MTA-STS policy tests
+        run: npm run test:mta-sts
+
       # Best-effort dependency audit — informational only, does not block CI.
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high

@@ -1,33 +1,64 @@
-const protonMtaStsPolicy = 'https://mta-sts.protonmail.ch/.well-known/mta-sts.txt';
+/**
+ * MTA-STS policy for https://mta-sts.cybercon-solutions.com/.well-known/mta-sts.txt
+ *
+ * The MX names match the apex MX records in docs/security/evidence/dns-zone-export.txt
+ * (mail.protonmail.ch priority 10, mailsec.protonmail.ch priority 20).
+ * RFC 8461: CRLF line endings, text/plain, no redirect.
+ * Mode comes from MTA_STS_MODE. Unset or any value other than `enforce` is `testing`.
+ */
+
+export const MTA_STS_HOST = 'mta-sts.cybercon-solutions.com';
+
+export const MTA_STS_MX = ['mail.protonmail.ch', 'mailsec.protonmail.ch'] as const;
+
+export type MtaStsMode = 'testing' | 'enforce';
 
 export function isMtaStsPolicyPath(pathname: string): boolean {
   return pathname.replace(/\/+$/, '') === '/.well-known/mta-sts.txt';
 }
 
-/** Proton's live policy. Cached for a day so an MX change does not need a file here. */
-export async function proxyMtaStsPolicy(): Promise<Response> {
-  const unavailable = () =>
-    new Response('MTA-STS policy unavailable\n', {
-      status: 502,
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-    });
-  try {
-    const upstream = await fetch(protonMtaStsPolicy, {
-      cf: { cacheEverything: true, cacheTtl: 86400 },
-    } as RequestInit);
-    if (!upstream.ok) return unavailable();
-    const body = await upstream.arrayBuffer();
-    const text = new TextDecoder().decode(body);
-    if (!text.startsWith('version: STSv1')) return unavailable();
-    return new Response(body, {
-      status: 200,
+export function normalizeMtaStsMode(raw: string | undefined | null): MtaStsMode {
+  return raw?.trim().toLowerCase() === 'enforce' ? 'enforce' : 'testing';
+}
+
+/** RFC 8461 policy. `enforce` uses a 14-day max_age; `testing` uses one day. */
+export function buildMtaStsPolicy(mode: MtaStsMode): string {
+  const maxAge = mode === 'enforce' ? 1_209_600 : 86_400;
+  const lines = [
+    'version: STSv1',
+    `mode: ${mode}`,
+    ...MTA_STS_MX.map((mx) => `mx: ${mx}`),
+    `max_age: ${maxAge}`,
+  ];
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+const textHeaders = {
+  'content-type': 'text/plain; charset=utf-8',
+  'x-content-type-options': 'nosniff',
+  'x-robots-tag': 'noindex',
+} as const;
+
+/**
+ * Policy file, or 404 for every other path on the MTA-STS host.
+ * Never redirects and never asks for credentials.
+ */
+export function mtaStsResponse(pathname: string, modeRaw: string | undefined | null): Response {
+  if (!isMtaStsPolicyPath(pathname)) {
+    return new Response('Not found\r\n', {
+      status: 404,
       headers: {
-        'content-type': 'text/plain; charset=utf-8',
-        'cache-control': 'public, max-age=86400',
-        'x-robots-tag': 'noindex',
+        ...textHeaders,
+        'cache-control': 'no-store',
       },
     });
-  } catch {
-    return unavailable();
   }
+  const mode = normalizeMtaStsMode(modeRaw);
+  return new Response(buildMtaStsPolicy(mode), {
+    status: 200,
+    headers: {
+      ...textHeaders,
+      'cache-control': 'max-age=300',
+    },
+  });
 }
