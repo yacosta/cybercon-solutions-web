@@ -71,6 +71,8 @@ add('/blog/', 'src/pages/blog/index.astro');
 add('/es/blog/', 'src/pages/es/blog/index.astro');
 add('/contact/', 'src/pages/contact/index.astro');
 add('/es/contact/', 'src/pages/es/contact/index.astro');
+add('/pricing/', 'src/data/pricing.ts');
+add('/es/pricing/', 'src/data/pricing.ts');
 add('/privacy/', 'src/data/privacy.ts');
 add('/es/privacy/', 'src/data/privacy.ts');
 add('/terms/', 'src/pages/terms/index.astro');

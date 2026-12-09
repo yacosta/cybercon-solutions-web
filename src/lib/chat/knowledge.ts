@@ -1,5 +1,38 @@
 import { services } from '../../data/services';
+import { PRICING_PUBLISHED, formatUsd, pricingPath, tiers } from '../../data/pricing';
 import { formatMailingAddress, site } from '../site';
+
+function managedItPriceLine(locale: 'en' | 'es'): string {
+  if (!PRICING_PUBLISHED) {
+    return locale === 'es'
+      ? 'Modelo: precio predecible por usuario (no cobro por falla) para TI administrada. Sitios web de alcance fijo a precio publicado: Esencial una página $750; Crecimiento cinco páginas $1,150 o diez páginas $1,500; a medida (comercio electrónico, portales, apps, multiidioma) es cotización con alcance por escrito. No inventes otros precios en dólares.'
+      : 'Pricing model: predictable per-user (not break/fix) for managed IT. Website design is published fixed-scope pricing: Essential one-page $750; Growth five pages $1,150 or ten pages $1,500; Custom (e-commerce, portals, apps, multi-language) is a written scoped quote. Never invent other dollar prices.';
+  }
+  const rates = tiers
+    .map((tier) => `${tier.name[locale]} ${formatUsd(tier.fromPrice)}`)
+    .join('; ');
+  return locale === 'es'
+    ? `Modelo: TI administrada publicada por usuario al mes en ${pricingPath('es')}: ${rates}. Son tarifas de partida; la cotización exacta sale de la revisión gratuita. Sitios web de alcance fijo: Esencial $750; Crecimiento $1,150 o $1,500; a medida es cotización. No inventes otros precios en dólares.`
+    : `Pricing model: managed IT starting rates are published per user per month at ${pricingPath('en')}: ${rates}. Those are starting rates; an exact quote follows the free review. Website design stays separate: Essential $750; Growth $1,150 or $1,500; Custom is a written scoped quote. Never invent other dollar prices.`;
+}
+
+function managedItPriceAnswer(locale: 'en' | 'es'): string {
+  if (!PRICING_PUBLISHED) {
+    return locale === 'es'
+      ? 'Usamos precio predecible por usuario en lugar de cobro por falla. Los paquetes exactos dependen de la planta de personal, el stack tecnológico y el riesgo — para eso es la evaluación gratuita. Vas a ver qué estás gastando, qué está cubierto y qué financiar después.'
+      : 'We use predictable per-user pricing instead of break/fix billing. Exact packages depend on headcount, stack, and risk — that’s what the free assessment is for. You’ll see what you’re spending, what’s covered, and what to fund next.';
+  }
+  const rates = tiers
+    .map((tier) =>
+      locale === 'es'
+        ? `${tier.name.es} desde ${formatUsd(tier.fromPrice)} por usuario al mes`
+        : `${tier.name.en} from ${formatUsd(tier.fromPrice)} per user per month`,
+    )
+    .join('; ');
+  return locale === 'es'
+    ? `La TI administrada se publica por usuario al mes: ${rates}. El estimado del sitio no reemplaza la cotización exacta, que sale de la revisión gratuita.`
+    : `Managed IT is published per user per month: ${rates}. The on-site estimate is not the exact quote — that follows the free review.`;
+}
 
 /** Compact, allowlisted facts the assistant may use. Keep short to control tokens. */
 export function buildKnowledgePack(locale: 'en' | 'es'): string {
@@ -17,7 +50,7 @@ export function buildKnowledgePack(locale: 'en' | 'es'): string {
 - Email: ${site.email}
 - LinkedIn: ${site.social.linkedin}
 - Respuesta: un ingeniero de nuestro equipo responde en un día hábil
-- Modelo: precio predecible por usuario (no cobro por falla) para TI administrada. Sitios web de alcance fijo a precio publicado: Esencial una página $750; Crecimiento cinco páginas $1,150 o diez páginas $1,500; a medida (comercio electrónico, portales, apps, multiidioma) es cotización con alcance por escrito. No inventes otros precios en dólares.
+- ${managedItPriceLine('es')}
 
 Servicios
 ${serviceLines}
@@ -48,7 +81,7 @@ Reglas
 - Email: ${site.email}
 - LinkedIn: ${site.social.linkedin}
 - Response time: we reply within one business day
-- Pricing model: predictable per-user (not break/fix) for managed IT. Website design is published fixed-scope pricing: Essential one-page $750; Growth five pages $1,150 or ten pages $1,500; Custom (e-commerce, portals, apps, multi-language) is a written scoped quote. Never invent other dollar prices.
+- ${managedItPriceLine('en')}
 
 Services
 ${serviceLines}
@@ -106,8 +139,8 @@ export const FAQ: FaqEntry[] = [
   },
   {
     patterns: [/pric|cost|how much|budget|quote|tarif|precio|cu[aá]nto cuest/i],
-    en: `We use predictable per-user pricing instead of break/fix billing. Exact packages depend on headcount, stack, and risk — that’s what the free assessment is for. You’ll see what you’re spending, what’s covered, and what to fund next.`,
-    es: `Usamos precio predecible por usuario en lugar de cobro por falla. Los paquetes exactos dependen de la planta de personal, el stack tecnológico y el riesgo — para eso es la evaluación gratuita. Vas a ver qué estás gastando, qué está cubierto y qué financiar después.`,
+    en: managedItPriceAnswer('en'),
+    es: managedItPriceAnswer('es'),
     ctas: ['assessment'],
   },
   {

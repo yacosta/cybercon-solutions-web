@@ -115,7 +115,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     currentItModel,
     desiredStart,
     attribution,
-    emailSubject: `Assessment request — ${company}`,
+    emailSubject: source.includes('/pricing')
+      ? `Pricing estimate — ${company}`
+      : `Assessment request — ${company}`,
   });
 
   if (!result.ok) {

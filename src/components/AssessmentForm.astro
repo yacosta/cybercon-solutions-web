@@ -273,6 +273,12 @@ const calendarUrl = calendarBookingUrl();
     }
 
     const attribution = window.cyberconAttribution?.get?.() ?? undefined;
+    const params = new URLSearchParams(window.location.search);
+    const sourceParam = (params.get('source') || '').trim().slice(0, 80);
+    const tierParam = (params.get('tier') || '').trim().slice(0, 40);
+    const source = sourceParam
+      ? `${window.location.origin}${window.location.pathname}?source=${tierParam ? `${sourceParam}:${tierParam}` : sourceParam}`
+      : undefined;
 
     window.cyberconAttribution?.track?.('assessment_submitted');
 
@@ -294,6 +300,7 @@ const calendarUrl = calendarBookingUrl();
           desiredStart: optional('desiredStart'),
           locale,
           turnstileToken,
+          ...(source ? { source } : {}),
           attribution,
         }),
       });

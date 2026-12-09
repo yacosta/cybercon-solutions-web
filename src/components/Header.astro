@@ -5,6 +5,7 @@ import { canonicalPath } from '../lib/site';
 import { services, servicePath } from '../data/services';
 import { industries, industryPath } from '../data/industries';
 import { getCustomerStoryGroups } from '../lib/blog';
+import { PRICING_PUBLISHED, pricingCopy, pricingPath } from '../data/pricing';
 
 interface Props {
   locale: string;
@@ -20,6 +21,7 @@ const blogHref = localePath(locale, '/blog/');
 const aboutHref = localePath(locale, '/about/');
 const assessmentHref = localePath(locale, '/assessment/');
 const contactHref = localePath(locale, '/contact/');
+const pricingHref = pricingPath(loc);
 const path = Astro.url.pathname;
 const onHome = path === '/' || path === '/es' || path === '/es/';
 const onBlog = path === '/blog' || path.startsWith('/blog/') || path === '/es/blog' || path.startsWith('/es/blog/');
@@ -38,6 +40,11 @@ const onContact =
   path.startsWith('/contact/') ||
   path === '/es/contact' ||
   path.startsWith('/es/contact/');
+const onPricing =
+  path === '/pricing' ||
+  path.startsWith('/pricing/') ||
+  path === '/es/pricing' ||
+  path.startsWith('/es/pricing/');
 const onServices = path.includes('/services/');
 const onIndustries = path.includes('/industries');
 const customerGroups = await getCustomerStoryGroups(loc, path);
@@ -255,6 +262,19 @@ const industryLinks = industries.map((industry) => ({
           </ul>
         </div>
 
+        {
+          PRICING_PUBLISHED && (
+            <a
+              href={pricingHref}
+              class:list={['nav-link', { active: onPricing }]}
+              aria-current={onPricing ? 'page' : undefined}
+            >
+              <span class="nav-dot" aria-hidden="true"></span>
+              <span>{pricingCopy.navLabel[loc]}</span>
+            </a>
+          )
+        }
+
         <a
           href={contactHref}
           class:list={['nav-link', { active: onContact }]}
@@ -461,6 +481,18 @@ const industryLinks = industries.map((industry) => ({
         <span class="nav-dot" aria-hidden="true"></span>
         <span>{t.nav.about}</span>
       </a>
+      {
+        PRICING_PUBLISHED && (
+          <a
+            href={pricingHref}
+            class:list={['menu-panel-link', { active: onPricing }]}
+            aria-current={onPricing ? 'page' : undefined}
+          >
+            <span class="nav-dot" aria-hidden="true"></span>
+            <span>{pricingCopy.navLabel[loc]}</span>
+          </a>
+        )
+      }
       <a
         href={contactHref}
         class:list={['menu-panel-link', { active: onContact }]}

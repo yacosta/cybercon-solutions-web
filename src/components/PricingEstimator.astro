@@ -1,0 +1,578 @@
+---
+import { getMessages, localePath } from '../i18n';
+import { turnstileSiteKey } from '../lib/turnstile';
+import {
+  defaultTierId,
+  fill,
+  formatUsd,
+  pricingCopy,
+  pricingPath,
+  quoteEstimate,
+  terms,
+  tiers,
+  type PricingLocale,
+} from '../data/pricing';
+
+interface Props {
+  locale: PricingLocale;
+}
+
+const { locale } = Astro.props;
+const t = getMessages(locale);
+const siteKey = turnstileSiteKey();
+const privacyHref = localePath(locale, '/privacy/');
+const copy = pricingCopy;
+const initial = quoteEstimate({
+  users: terms.minimumUsers,
+  tierId: defaultTierId(),
+  termMonths: terms.termOptions[0],
+  nonprofit: false,
+});
+const onboardingText = initial.onboardingWaived ? copy.waived[locale] : formatUsd(initial.onboarding);
+---
+
+<section class="pricing-estimator" aria-labelledby="pricing-estimator-title" data-pricing-estimator data-locale={locale}>
+  <div class="container">
+    <h2 id="pricing-estimator-title">{copy.estimatorHeading[locale]}</h2>
+    <p id="pricing-estimator-note" class="estimator-note">{copy.estimatorDisclaimer[locale]}</p>
+
+    <div class="estimator-grid">
+      <div class="estimator-controls">
+        <div class="field">
+          <label for="pricing-users">{copy.usersLabel[locale]}</label>
+          <input
+            id="pricing-users"
+            name="users"
+            type="number"
+            inputmode="numeric"
+            min={terms.minimumUsers}
+            max={terms.maximumUsers}
+            value={initial.users}
+            data-pricing-users
+          />
+          <input
+            id="pricing-users-range"
+            type="range"
+            min={terms.minimumUsers}
+            max={terms.maximumUsers}
+            value={initial.users}
+            aria-label={copy.usersSliderLabel[locale]}
+            data-pricing-users-range
+          />
+        </div>
+
+        <fieldset>
+          <legend>{copy.tierLegend[locale]}</legend>
+          <div class="choice-list">
+            {
+              tiers.map((tier) => (
+                <label class="choice">
+                  <input
+                    type="radio"
+                    name="tier"
+                    value={tier.id}
+                    checked={tier.id === initial.tierId}
+                    data-pricing-tier
+                  />
+                  <span>
+                    {tier.name[locale]}
+                    <span class="choice-meta">{formatUsd(tier.fromPrice)}</span>
+                  </span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>{copy.termLegend[locale]}</legend>
+          <div class="choice-list choice-inline">
+            {
+              terms.termOptions.map((months) => (
+                <label class="choice">
+                  <input
+                    type="radio"
+                    name="termMonths"
+                    value={String(months)}
+                    checked={months === initial.termMonths}
+                    data-pricing-term
+                  />
+                  <span>{fill(copy.termOption[locale], { count: months })}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <label class="choice">
+          <input type="checkbox" name="nonprofit" data-pricing-nonprofit />
+          <span>{fill(copy.nonprofitCheck[locale], { pct: terms.nonprofitDiscountPct })}</span>
+        </label>
+        <p class="term-effect">{copy.termEffect[locale]}</p>
+      </div>
+
+      <div class="estimate-out" aria-live="polite" aria-atomic="true" aria-describedby="pricing-estimator-note">
+        <p>
+          <span class="out-label">{copy.monthlyLabel[locale]}</span>
+          <strong data-pricing-monthly>{formatUsd(initial.monthly)}</strong>
+        </p>
+        <p>
+          <span class="out-label">{copy.onboardingLabel[locale]}</span>
+          <strong data-pricing-onboarding>{onboardingText}</strong>
+        </p>
+        <p>
+          <span class="out-label">{copy.firstYearLabel[locale]}</span>
+          <strong data-pricing-first-year>{formatUsd(initial.firstYear)}</strong>
+        </p>
+      </div>
+    </div>
+
+    <form
+      id="pricing-estimate-form"
+      class="estimate-form"
+      novalidate
+      data-error={t.form.error}
+      data-unavailable={t.form.unavailable}
+      data-turnstile-error={t.form.turnstileError}
+      data-agree-error={t.form.agreeError}
+      data-require-turnstile={siteKey ? 'true' : 'false'}
+      data-source-path={pricingPath(locale)}
+    >
+      <h3>{copy.emailHeading[locale]}</h3>
+      <p class="email-lede">{copy.emailLede[locale]}</p>
+
+      <div class="estimate-fields">
+        <div class="field">
+          <label for="pricing-name">{t.form.name}</label>
+          <input id="pricing-name" name="name" type="text" required autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="pricing-email">{t.form.email}</label>
+          <input id="pricing-email" name="email" type="email" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="pricing-company">{t.form.company}</label>
+          <input id="pricing-company" name="company" type="text" required autocomplete="organization" />
+        </div>
+        <div class="field">
+          <label for="pricing-phone">{t.form.phone} {t.contact.optional}</label>
+          <input id="pricing-phone" name="phone" type="tel" autocomplete="tel" />
+        </div>
+      </div>
+
+      <input type="hidden" name="estimateUsers" value={String(initial.users)} data-hidden-users />
+      <input type="hidden" name="estimateTier" value={initial.tierId} data-hidden-tier />
+      <input type="hidden" name="estimateTerm" value={String(initial.termMonths)} data-hidden-term />
+      <input type="hidden" name="estimateNonprofit" value="false" data-hidden-nonprofit />
+      <input type="hidden" name="estimateMonthly" value={String(initial.monthly)} data-hidden-monthly />
+      <input type="hidden" name="estimateOnboarding" value={initial.onboardingWaived ? 'waived' : String(initial.onboarding)} data-hidden-onboarding />
+      <input type="hidden" name="estimateFirstYear" value={String(initial.firstYear)} data-hidden-first-year />
+
+      <label class="agree">
+        <input id="pricing-agree" name="agree" type="checkbox" required />
+        <span>
+          {t.form.agreePrefix}
+          {' '}
+          <a href={privacyHref}>{t.form.agreeLink}</a>
+          {t.form.agreeSuffix}
+        </span>
+      </label>
+
+      {
+        siteKey && (
+          <div class="turnstile-wrap">
+            <div class="cf-turnstile" data-sitekey={siteKey} data-theme="light"></div>
+          </div>
+        )
+      }
+
+      <p class="form-error" data-pricing-error hidden role="alert"></p>
+      <button class="btn btn-primary" type="submit">{copy.emailSubmit[locale]}</button>
+    </form>
+
+    <div class="estimate-thanks" data-pricing-thanks hidden tabindex="-1">
+      <h3>{copy.thanksTitle[locale]}</h3>
+      <p>{copy.thanksBody[locale]}</p>
+    </div>
+  </div>
+</section>
+
+{siteKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+
+<script>
+  import {
+    defaultTierId,
+    pricingCopy,
+    quoteEstimate,
+    terms,
+    tiers,
+    usersBucket,
+    formatUsd,
+    type PricingLocale,
+  } from '../data/pricing';
+
+  type ConsentWindow = Window & {
+    cyberconConsent?: { allows: (category: string) => boolean };
+    cyberconAttribution?: {
+      track?: (name: string, detail?: Record<string, string>) => void;
+    };
+  };
+
+  const root = document.querySelector('[data-pricing-estimator]');
+  const form = document.getElementById('pricing-estimate-form');
+  if (root instanceof HTMLElement && form instanceof HTMLFormElement) {
+    const locale: PricingLocale = root.dataset.locale === 'es' ? 'es' : 'en';
+    const copy = pricingCopy;
+    const usersInput = root.querySelector('[data-pricing-users]');
+    const rangeInput = root.querySelector('[data-pricing-users-range]');
+    const monthlyEl = root.querySelector('[data-pricing-monthly]');
+    const onboardingEl = root.querySelector('[data-pricing-onboarding]');
+    const firstYearEl = root.querySelector('[data-pricing-first-year]');
+    const hiddenUsers = form.querySelector('[data-hidden-users]');
+    const hiddenTier = form.querySelector('[data-hidden-tier]');
+    const hiddenTerm = form.querySelector('[data-hidden-term]');
+    const hiddenNonprofit = form.querySelector('[data-hidden-nonprofit]');
+    const hiddenMonthly = form.querySelector('[data-hidden-monthly]');
+    const hiddenOnboarding = form.querySelector('[data-hidden-onboarding]');
+    const hiddenFirstYear = form.querySelector('[data-hidden-first-year]');
+    const errorEl = form.querySelector('[data-pricing-error]');
+    const thanksEl = root.querySelector('[data-pricing-thanks]');
+
+    const readTier = () => {
+      const selected = root.querySelector('[data-pricing-tier]:checked');
+      return selected instanceof HTMLInputElement ? selected.value : defaultTierId();
+    };
+    const readTerm = () => {
+      const selected = root.querySelector('[data-pricing-term]:checked');
+      const parsed = selected instanceof HTMLInputElement ? Number(selected.value) : terms.termOptions[0];
+      return Number.isFinite(parsed) ? parsed : terms.termOptions[0];
+    };
+    const readNonprofit = () => {
+      const box = root.querySelector('[data-pricing-nonprofit]');
+      return box instanceof HTMLInputElement && box.checked;
+    };
+    const readUsers = () => {
+      const raw = usersInput instanceof HTMLInputElement ? Number(usersInput.value) : terms.minimumUsers;
+      return Number.isFinite(raw) ? raw : terms.minimumUsers;
+    };
+
+    let lastTracked = '';
+    let trackTimer = 0;
+
+    const trackPricing = (name: string, detail?: Record<string, string>) => {
+      const consent = (window as ConsentWindow).cyberconConsent;
+      if (!consent?.allows('analytics')) return;
+      (window as ConsentWindow).cyberconAttribution?.track?.(name, detail);
+    };
+
+    const render = () => {
+      const estimate = quoteEstimate({
+        users: readUsers(),
+        tierId: readTier(),
+        termMonths: readTerm(),
+        nonprofit: readNonprofit(),
+      });
+      if (usersInput instanceof HTMLInputElement) usersInput.value = String(estimate.users);
+      if (rangeInput instanceof HTMLInputElement) rangeInput.value = String(estimate.users);
+      if (monthlyEl) monthlyEl.textContent = formatUsd(estimate.monthly);
+      if (onboardingEl) {
+        onboardingEl.textContent = estimate.onboardingWaived
+          ? copy.waived[locale]
+          : formatUsd(estimate.onboarding);
+      }
+      if (firstYearEl) firstYearEl.textContent = formatUsd(estimate.firstYear);
+      if (hiddenUsers instanceof HTMLInputElement) hiddenUsers.value = String(estimate.users);
+      if (hiddenTier instanceof HTMLInputElement) hiddenTier.value = estimate.tierId;
+      if (hiddenTerm instanceof HTMLInputElement) hiddenTerm.value = String(estimate.termMonths);
+      if (hiddenNonprofit instanceof HTMLInputElement) hiddenNonprofit.value = String(estimate.nonprofit);
+      if (hiddenMonthly instanceof HTMLInputElement) hiddenMonthly.value = String(estimate.monthly);
+      if (hiddenOnboarding instanceof HTMLInputElement) {
+        hiddenOnboarding.value = estimate.onboardingWaived ? 'waived' : String(estimate.onboarding);
+      }
+      if (hiddenFirstYear instanceof HTMLInputElement) hiddenFirstYear.value = String(estimate.firstYear);
+
+      const signature = `${estimate.tierId}:${usersBucket(estimate.users)}`;
+      window.clearTimeout(trackTimer);
+      trackTimer = window.setTimeout(() => {
+        if (signature === lastTracked) return;
+        lastTracked = signature;
+        trackPricing('pricing_estimator_used', {
+          tier: estimate.tierId,
+          users_bucket: usersBucket(estimate.users),
+        });
+      }, 400);
+
+      return estimate;
+    };
+
+    const syncFromNumber = () => {
+      if (!(usersInput instanceof HTMLInputElement)) return;
+      const raw = Number(usersInput.value);
+      if (!Number.isFinite(raw)) return;
+      if (raw < terms.minimumUsers || raw > terms.maximumUsers) return;
+      render();
+    };
+    usersInput?.addEventListener('input', syncFromNumber);
+    usersInput?.addEventListener('change', () => render());
+    rangeInput?.addEventListener('input', () => {
+      if (usersInput instanceof HTMLInputElement && rangeInput instanceof HTMLInputElement) {
+        usersInput.value = rangeInput.value;
+      }
+      render();
+    });
+    root.querySelectorAll('[data-pricing-tier], [data-pricing-term], [data-pricing-nonprofit]').forEach((input) => {
+      input.addEventListener('change', () => render());
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!(errorEl instanceof HTMLElement) || !(thanksEl instanceof HTMLElement)) return;
+      errorEl.hidden = true;
+
+      const agree = form.querySelector('#pricing-agree');
+      if (agree instanceof HTMLInputElement && !agree.checked) {
+        errorEl.textContent = form.dataset.agreeError || '';
+        errorEl.hidden = false;
+        return;
+      }
+
+      const requireTurnstile = form.dataset.requireTurnstile === 'true';
+      const turnstile = form.querySelector('[name="cf-turnstile-response"]');
+      const turnstileToken = turnstile instanceof HTMLInputElement ? turnstile.value : '';
+      if (requireTurnstile && !turnstileToken) {
+        errorEl.textContent = form.dataset.turnstileError || '';
+        errorEl.hidden = false;
+        return;
+      }
+
+      const estimate = render();
+      const tier = tiers.find((item) => item.id === estimate.tierId);
+      const yes = locale === 'es' ? 'sí' : 'yes';
+      const no = locale === 'es' ? 'no' : 'no';
+      const message = [
+        copy.estimatorDisclaimer[locale],
+        `${copy.tierLegend[locale]}: ${tier ? tier.name[locale] : estimate.tierId}`,
+        `${copy.usersLabel[locale]}: ${estimate.users}`,
+        `${copy.termLegend[locale]}: ${estimate.termMonths}`,
+        `${copy.labels.nonprofit[locale]}: ${estimate.nonprofit ? yes : no}`,
+        `${copy.monthlyLabel[locale]}: ${formatUsd(estimate.monthly)}`,
+        `${copy.onboardingLabel[locale]}: ${estimate.onboardingWaived ? copy.waived[locale] : formatUsd(estimate.onboarding)}`,
+        `${copy.firstYearLabel[locale]}: ${formatUsd(estimate.firstYear)}`,
+      ].join('\n');
+
+      const data = new FormData(form);
+      const optional = (name: string) => {
+        const raw = data.get(name);
+        const value = typeof raw === 'string' ? raw.trim() : '';
+        return value || undefined;
+      };
+      const sourcePath = form.dataset.sourcePath || '/pricing/';
+      const source = new URL(sourcePath, window.location.origin).href;
+      const attribution = (window as ConsentWindow & {
+        cyberconAttribution?: { get?: () => unknown };
+      }).cyberconAttribution?.get?.();
+
+      trackPricing('pricing_estimate_submitted', {
+        tier: estimate.tierId,
+        users_bucket: usersBucket(estimate.users),
+      });
+
+      let response: Response;
+      try {
+        response = await fetch('/api/assessment/', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({
+            name: String(data.get('name') ?? ''),
+            company: String(data.get('company') ?? ''),
+            email: String(data.get('email') ?? ''),
+            phone: optional('phone'),
+            employees: String(estimate.users),
+            serviceInterest: tier ? tier.name.en : estimate.tierId,
+            desiredStart: `${estimate.termMonths} months`,
+            currentItModel: estimate.nonprofit ? 'nonprofit' : undefined,
+            locale,
+            turnstileToken,
+            source,
+            message,
+            attribution,
+          }),
+        });
+      } catch {
+        errorEl.textContent = form.dataset.error || '';
+        errorEl.hidden = false;
+        return;
+      }
+
+      if (!response.ok) {
+        errorEl.textContent = response.status === 503 ? form.dataset.unavailable || '' : form.dataset.error || '';
+        errorEl.hidden = false;
+        return;
+      }
+
+      form.hidden = true;
+      thanksEl.hidden = false;
+      thanksEl.focus();
+    });
+  }
+</script>
+
+<style>
+  .pricing-estimator {
+    padding-block: var(--section-pad-y);
+  }
+
+  .pricing-estimator h2,
+  .estimate-form h3,
+  .estimate-thanks h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-heading);
+    color: var(--navy);
+  }
+
+  .pricing-estimator h2 {
+    font-size: clamp(1.6rem, 3vw, 2rem);
+  }
+
+  .estimator-note,
+  .email-lede,
+  .term-effect {
+    margin: 0 0 1rem;
+    max-width: 42rem;
+    color: var(--navy);
+  }
+
+  .estimator-grid {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .estimator-controls,
+  .estimate-out,
+  .estimate-form,
+  .estimate-thanks {
+    background: var(--white);
+    border: 1px solid rgba(15, 44, 76, 0.12);
+    border-radius: var(--radius-md);
+    padding: 1.15rem;
+  }
+
+  .estimate-out {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+
+  .estimate-out p {
+    margin: 0;
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .out-label {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--navy);
+  }
+
+  .estimate-out strong {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    color: var(--navy);
+  }
+
+  fieldset {
+    margin: 1rem 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--navy);
+    margin-bottom: 0.45rem;
+  }
+
+  .choice-list {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    color: var(--navy);
+  }
+
+  .choice input {
+    margin-top: 0.2rem;
+    accent-color: var(--coral);
+  }
+
+  .choice-meta {
+    display: block;
+    color: var(--navy);
+    font-size: 0.875rem;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    margin-top: 0.55rem;
+    accent-color: var(--coral);
+  }
+
+  .estimate-form {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .estimate-fields {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .agree {
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+    color: var(--navy);
+  }
+
+  .agree a {
+    color: var(--coral);
+  }
+
+  .form-error {
+    margin: 0;
+    color: var(--button-red);
+  }
+
+  .estimate-thanks:focus {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 768px) {
+    .estimator-grid {
+      grid-template-columns: minmax(0, 1.3fr) minmax(16rem, 0.7fr);
+      align-items: start;
+    }
+
+    .choice-inline {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .estimate-fields {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

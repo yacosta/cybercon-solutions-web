@@ -207,6 +207,17 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 - The follow-up (`intent: lead`) re-reads DNS and writes the CRM. Check the email-DNS daily cap and `checkFormRateLimits` before either, and increment both only after a successful read. Do not return `{ ok: true }` ahead of those checks.
 - This domain’s MTA-STS host proxies `https://mta-sts.protonmail.ch/.well-known/mta-sts.txt` from the Worker entry (`scripts/vite-gpc-cookie.mjs` injects it ahead of Astro’s HTML 404). Discovery is a CNAME `_mta-sts` → `_mta-sts.protonmail.ch`, not a copied TXT id. Do not replace that with a static policy file or a hand-maintained id. `.txt` stays out of the `run_worker_first` exclusions so that path reaches the Worker.
 
+## Published managed IT pricing
+
+Dollar figures for managed IT live only in `src/data/pricing.ts`. Web design packages stay in `src/data/web-design-page.ts`.
+
+- `PRICING_PUBLISHED` defaults to `false` while rates are placeholders. In that state `/pricing/` and `/es/pricing/` render with `noindex, nofollow`, stay out of `sitemap.txt`, and stay out of the header, footer, managed-IT teaser, and cybersecurity / IT consulting “See managed IT pricing” links. The page shows a visible draft banner. This is the one marketing `noindex` exception; do not index placeholder prices.
+- Spanish canonical is `/es/pricing/` so `BaseLayout` hreflang keeps working. `/es/precios/` and `/precios/` 301 there.
+- The managed IT “what’s included” list keeps `id="included"`. The homepage “See what managed IT includes” link points at `/services/managed-it/#included`.
+- Estimator submissions reuse `POST /api/assessment/` (same Turnstile, caps, and lead sink). Do not add a second lead endpoint.
+- Flipping `PRICING_PUBLISHED` to `true` is what publishes nav, sitemap, and JSON-LD offers. After that flip, update the curated Pricing bullet in `public/llms.txt` so it links the page. `llms-full.txt` and the chat pricing answer already follow the flag.
+- Do not invent response-time, uptime, or certification claims on the pricing page. Unknown commercial terms stay as `CONFIRM` / `TODO` comments in `pricing.ts`.
+
 ## Checklist before finishing UI/perf/SEO work
 
 - [ ] No generic repeated link labels (“Learn more”) without topic names
@@ -235,6 +246,7 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 - [ ] Zaraz `s.js` still has a browser Cache-Control (dashboard rule or `cf:zaraz-cache`)
 - [ ] Analytics and marketing stay off until opted in; Apollo is marketing-only; Consent Mode defaults denied; GPC rejects both unless a version-2 choice exists; consent log stores no IP
 - [ ] Lead-capture routes (`/api/assessment`, `/api/contact`) still refuse silent success (503) with no configured sink outside `astro dev`
+- [ ] Managed IT prices come from `src/data/pricing.ts`. While `PRICING_PUBLISHED` is false, `/pricing/` and `/es/pricing/` stay noindex and out of the sitemap, nav, and service teasers. Web design prices stay on the web design page.
 - [ ] Founder-career case studies still marked `storyAttribution: 'founder-leadership'` and do not claim Cybercon customer delivery
 - [ ] Homepage Latest insights (`LatestPosts`) stays after Evidence, omits dates/drafts/future/case studies, and hides when the locale has no insight posts
 - [ ] New local landing pages have distinct, non-templated local content per city plus non-slash/`.html` 301s in `_redirects`
@@ -271,6 +283,7 @@ The cybersecurity page tool (`#email-auth`, `POST /api/email-auth`, `src/lib/ema
 | Cookie consent / ePrivacy | `CookieBanner.astro`, `ConsentRuntime.astro`, `Analytics.astro`, `ApolloTracker.astro`, `src/lib/consent.ts`, `src/pages/api/consent.ts`, `public/.well-known/gpc.json`, `src/data/privacy.ts` |
 | Privacy SEO / sitemap | `PrivacyPage.astro`, `privacyPolicyJsonLd` in `src/lib/seo.ts`, `astro.config.mjs` sitemap serialize, `scripts/write-sitemap-txt.mjs`, `public/sitemap.txt`, `public/robots.txt`, `public/_headers`, `public/_redirects`, `wrangler.jsonc` `html_handling` |
 | Lead delivery fail-closed | `src/lib/lead-delivery.ts`, `src/pages/api/assessment.ts`, `src/pages/api/contact.ts`, `src/lib/form-rate-limit.ts` |
+| Managed IT pricing | `src/data/pricing.ts`, `src/components/PricingPage.astro`, `scripts/pricing-published.mjs` |
 | Local landing pages | `src/data/local-pages.ts`, `src/components/LocalManagedItPage.astro`, `src/pages/services/managed-it/{cooper-city,davie,broward-county}/`, ES mirrors under `src/pages/es/services/managed-it/` |
 | Health checks | `src/pages/api/health.ts` (public, minimal), `src/pages/api/health/detail.ts` (authenticated) |
 | Email DNS check | `src/lib/email-auth/`, `src/pages/api/email-auth.ts`, `EmailAuthCheck.astro`, `#email-auth` on the cybersecurity page |

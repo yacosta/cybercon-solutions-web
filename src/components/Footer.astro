@@ -5,6 +5,7 @@ import { site } from '../lib/site';
 import { services, servicePath } from '../data/services';
 import { industries, industryPath } from '../data/industries';
 import { localPagePath } from '../data/local-pages';
+import { PRICING_PUBLISHED, pricingCopy, pricingPath } from '../data/pricing';
 
 interface Props {
   locale: string;
@@ -101,6 +102,15 @@ const addressLines =
 
       <nav class="footer-col" aria-labelledby="footer-services-heading">
         <h2 id="footer-services-heading" class="footer-heading">{t.footer.servicesHeading}</h2>
+        {
+          PRICING_PUBLISHED && (
+            <ul class="footer-links">
+              <li>
+                <a href={pricingPath(loc)}>{pricingCopy.navLabel[loc]}</a>
+              </li>
+            </ul>
+          )
+        }
         {
           serviceLinkGroups.map((group, groupIndex) => (
             <>

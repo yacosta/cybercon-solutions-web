@@ -1,0 +1,48 @@
+---
+export const prerender = true;
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Header from '../../../components/Header.astro';
+import Footer from '../../../components/Footer.astro';
+import PricingPage from '../../../components/PricingPage.astro';
+import { getMessages, localePath } from '../../../i18n';
+import { faqPageJsonLd, jsonLdScript, pricingServiceJsonLd, webPageJsonLd } from '../../../lib/seo';
+import { PRICING_PUBLISHED, getPricingFaqs, pricingCopy, pricingPath } from '../../../data/pricing';
+
+const locale = 'es' as const;
+const t = getMessages(locale);
+const path = pricingPath(locale);
+const homePath = localePath(locale, '/');
+const pageTitle = pricingCopy.metaTitle[locale];
+const pageDescription = pricingCopy.metaDescription[locale];
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  description={pageDescription}
+  path={path}
+  noindex={!PRICING_PUBLISHED}
+  breadcrumbs={[
+    { name: 'Inicio', path: homePath },
+    { name: pricingCopy.breadcrumb[locale], path },
+  ]}
+>
+  <Fragment slot="head">
+    <script
+      type="application/ld+json"
+      set:html={jsonLdScript(
+        webPageJsonLd({
+          name: pageTitle,
+          description: pageDescription,
+          path,
+          locale,
+        }),
+      )}
+    />
+    <script type="application/ld+json" set:html={jsonLdScript(pricingServiceJsonLd(locale))} />
+    <script type="application/ld+json" set:html={jsonLdScript(faqPageJsonLd(getPricingFaqs(), locale))} />
+  </Fragment>
+  <Header slot="header" locale={locale} t={t} variant="light" />
+  <PricingPage locale={locale} />
+  <Footer slot="footer" locale={locale} t={t} />
+</BaseLayout>

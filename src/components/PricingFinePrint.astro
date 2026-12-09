@@ -1,0 +1,144 @@
+---
+import {
+  minimumUsersLabel,
+  nonprofitLabel,
+  outOfScopeLabel,
+  pricingCopy,
+  termOptionsLabel,
+  terms,
+  type PricingLocale,
+} from '../data/pricing';
+
+interface Props {
+  locale: PricingLocale;
+}
+
+const { locale } = Astro.props;
+const copy = pricingCopy;
+const rows = [
+  { label: copy.labels.onboarding[locale], text: terms.onboarding[locale] },
+  { label: copy.labels.minimumUsers[locale], text: minimumUsersLabel(locale) },
+  { label: copy.labels.terms[locale], text: termOptionsLabel(locale) },
+  { label: copy.labels.exit[locale], text: terms.exitTerms[locale] },
+  { label: copy.labels.outOfScope[locale], text: outOfScopeLabel(locale) },
+  { label: copy.labels.priceChanges[locale], text: terms.priceChanges[locale] },
+  { label: copy.labels.nonprofit[locale], text: nonprofitLabel(locale) },
+];
+---
+
+<section class="fine-print" aria-labelledby="pricing-fine-print-title">
+  <div class="container">
+    <div class="fine-print-panel">
+      <p class="fine-kicker">{copy.eyebrow[locale]}</p>
+      <h2 id="pricing-fine-print-title">{copy.finePrintTitle[locale]}</h2>
+      <p class="fine-lede">{copy.finePrintLede[locale]}</p>
+      <dl class="fine-list">
+        {
+          rows.map((row) => (
+            <div>
+              <dt>{row.label}</dt>
+              <dd>{row.text}</dd>
+            </div>
+          ))
+        }
+        <div>
+          <dt>{copy.labels.notIncluded[locale]}</dt>
+          <dd>
+            <ul>
+              {terms.notIncluded.map((item) => (
+                <li>{item[locale]}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fine-print {
+    padding-block: 0 0;
+  }
+
+  .fine-print-panel {
+    background: var(--navy);
+    color: var(--cream);
+    border-radius: var(--radius-md);
+    border-left: 6px solid var(--coral);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .fine-kicker {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cream);
+  }
+
+  .fine-print h2 {
+    margin: 0 0 0.75rem;
+    max-width: 20ch;
+    font-family: var(--font-heading);
+    font-size: clamp(1.7rem, 3vw, 2.25rem);
+    line-height: 1.15;
+    color: var(--white);
+  }
+
+  .fine-lede {
+    margin: 0 0 1.5rem;
+    max-width: 42rem;
+    color: var(--cream);
+    font-size: 1.05rem;
+  }
+
+  .fine-list {
+    margin: 0;
+    display: grid;
+    gap: 1.15rem;
+  }
+
+  .fine-list div {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .fine-list dt {
+    font-family: var(--font-heading);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--white);
+  }
+
+  .fine-list dd {
+    margin: 0;
+    color: var(--cream);
+    font-size: 1.05rem;
+    line-height: 1.45;
+  }
+
+  .fine-list ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.15rem;
+  }
+
+  .fine-list li + li {
+    margin-top: 0.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .fine-list {
+      grid-template-columns: 1fr 1fr;
+      gap: 1.35rem 2rem;
+    }
+
+    .fine-print h2 {
+      max-width: 24ch;
+    }
+  }
+</style>

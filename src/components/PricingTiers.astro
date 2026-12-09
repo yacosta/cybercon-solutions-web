@@ -1,0 +1,182 @@
+---
+import {
+  fill,
+  formatFromPrice,
+  pricingAssessmentHref,
+  pricingCopy,
+  tiers,
+  type PricingLocale,
+} from '../data/pricing';
+
+interface Props {
+  locale: PricingLocale;
+}
+
+const { locale } = Astro.props;
+const copy = pricingCopy;
+---
+
+<section class="pricing-tiers" aria-labelledby="pricing-tiers-title">
+  <div class="container">
+    <h2 id="pricing-tiers-title" class="pricing-sr">{copy.tiersHeading[locale]}</h2>
+    <ul class="tier-grid">
+      {
+        tiers.map((tier, index) => {
+          const previous = index > 0 ? tiers[index - 1] : null;
+          return (
+            <li class:list={['tier-card', { 'is-highlighted': tier.highlighted }]}>
+              {tier.highlighted && <p class="tier-badge">{copy.mostPopular[locale]}</p>}
+              <h3 class="tier-name">{tier.name[locale]}</h3>
+              <p class="tier-price">{formatFromPrice(tier.fromPrice, locale)}</p>
+              <p class="tier-audience">{tier.audience[locale]}</p>
+              {previous && (
+                <p class="tier-plus">
+                  {fill(copy.everythingIn[locale], { name: previous.name[locale] })}
+                </p>
+              )}
+              <ul class="tier-includes">
+                {tier.includes.map((item) => (
+                  <li>{item[locale]}</li>
+                ))}
+              </ul>
+              <a class="btn btn-primary tier-cta" href={pricingAssessmentHref(locale, tier.id)} data-pricing-track="pricing_exact_quote_clicked" data-pricing-tier={tier.id}>
+                {fill(copy.cardCta[locale], { name: tier.name[locale] })}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .pricing-tiers {
+    padding-block: var(--section-pad-y);
+  }
+
+  .tier-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .tier-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 1.25rem 1.15rem 1.35rem;
+    background: var(--white);
+    border: 1px solid rgba(15, 44, 76, 0.12);
+    border-radius: var(--radius-md);
+    box-shadow: 0 10px 28px rgba(15, 44, 76, 0.05);
+  }
+
+  .tier-card.is-highlighted {
+    border: 2px solid var(--coral);
+    box-shadow: 0 14px 32px rgba(192, 57, 43, 0.12);
+  }
+
+  .tier-badge {
+    align-self: flex-start;
+    margin: 0;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--coral);
+    color: var(--white);
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .tier-name {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.35rem;
+    color: var(--navy);
+  }
+
+  .tier-price {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .tier-card.is-highlighted .tier-price {
+    color: var(--coral);
+  }
+
+  .tier-audience,
+  .tier-plus {
+    margin: 0;
+    color: var(--navy);
+    line-height: 1.45;
+  }
+
+  .tier-plus {
+    font-weight: 600;
+  }
+
+  .tier-includes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    align-content: start;
+  }
+
+  .tier-includes li {
+    position: relative;
+    padding-left: 1.15rem;
+    color: var(--navy);
+    line-height: 1.4;
+  }
+
+  .tier-includes li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--coral);
+  }
+
+  .tier-cta {
+    margin-top: auto;
+    text-align: center;
+  }
+
+  .pricing-sr {
+    display: block;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (min-width: 768px) {
+    .tier-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .tier-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

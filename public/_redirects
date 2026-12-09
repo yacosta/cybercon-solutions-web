@@ -30,6 +30,15 @@
 /assessment.html /assessment/ 301
 /es/assessment /es/assessment/ 301
 /es/assessment.html /es/assessment/ 301
+/pricing /pricing/ 301
+/pricing.html /pricing/ 301
+/es/pricing /es/pricing/ 301
+/es/pricing.html /es/pricing/ 301
+/es/precios /es/pricing/ 301
+/es/precios/ /es/pricing/ 301
+/es/precios.html /es/pricing/ 301
+/precios /pricing/ 301
+/precios/ /pricing/ 301
 /blog /blog/ 301
 /blog.html /blog/ 301
 /es/blog /es/blog/ 301
@@ -477,6 +486,9 @@
 /about/index.html /about/ 301
 /accessibility/index.html /accessibility/ 301
 /assessment/index.html /assessment/ 301
+/pricing/index.html /pricing/ 301
+/es/pricing/index.html /es/pricing/ 301
+/es/precios/index.html /es/pricing/ 301
 /blog/index.html /blog/ 301
 /blog/education-saas-city-scale-case-study/index.html /blog/education-saas-city-scale-case-study/ 301
 /blog/email-security-spf-dkim-dmarc /blog/email-security-spf-dkim-dmarc/ 301

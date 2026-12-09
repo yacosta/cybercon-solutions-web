@@ -2,6 +2,7 @@ import { services } from '../data/services';
 import type { LocaleText } from '../data/service-details';
 import { getServiceDetails } from '../data/service-details';
 import { webDesignPage } from '../data/web-design-page';
+import { pricingCopy, pricingPath, tiers } from '../data/pricing';
 import { getServiceFeatureImagePath } from './service-editorial';
 import lastmodManifest from '../data/lastmod.json';
 import { absoluteUrl, formatMailingAddress, site } from './site';
@@ -397,6 +398,56 @@ export function webDesignOfferCatalogJsonLd(locale: Locale) {
 
       return offer;
     }),
+  };
+}
+
+/** Managed IT tiers as a Service + OfferCatalog. Prices come from pricing.ts. */
+export function pricingServiceJsonLd(locale: Locale) {
+  const path = pricingPath(locale);
+  const pageUrl = absoluteUrl(path);
+  const unitText = 'per user per month';
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: pricingCopy.heroTitle[locale],
+    description: pricingCopy.metaDescription[locale],
+    url: pageUrl,
+    provider: {
+      '@id': `${site.url}/#organization`,
+      '@type': 'Organization',
+      name: site.legalName,
+    },
+    areaServed: {
+      '@type': 'AdministrativeArea',
+      name: 'Broward County',
+      containedInPlace: { '@type': 'State', name: 'Florida' },
+    },
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: pricingCopy.tiersHeading[locale],
+      itemListElement: tiers.map((tier, index) => ({
+        '@type': 'Offer',
+        position: index + 1,
+        name: tier.name[locale],
+        description: tier.audience[locale],
+        url: pageUrl,
+        price: tier.fromPrice,
+        priceCurrency: 'USD',
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: tier.fromPrice,
+          priceCurrency: 'USD',
+          unitText,
+          referenceQuantity: {
+            '@type': 'QuantitativeValue',
+            value: 1,
+            unitText: 'user',
+          },
+        },
+        seller: { '@id': `${site.url}/#organization` },
+      })),
+    },
   };
 }
 
