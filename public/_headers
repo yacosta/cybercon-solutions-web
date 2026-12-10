@@ -6,6 +6,8 @@
   X-Content-Type-Options: nosniff
   X-Permitted-Cross-Domain-Policies: none
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Reporting-Endpoints: csp="/api/csp-report/"
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 # END security-headers
 # Long-lived cache for hero media (filenames are stable; bump when replacing).

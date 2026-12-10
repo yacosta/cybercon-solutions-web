@@ -3,7 +3,8 @@
  * After `astro build`, inventory every HTML file under dist/client, hash each
  * remaining inline <script> (skip JSON-LD / external src), build the enforcing
  * Content-Security-Policy, and:
- *   1. Write it into dist/client/_headers (must be ≤2000 chars — Cloudflare limit)
+ *   1. Write it into dist/client/_headers (the full line, including the header
+ *      name, must be ≤2000 chars — Cloudflare limit)
  *   2. Replace CSP_POLICY_SENTINEL inside dist/server so middleware matches
  *   3. Write dist/client/.well-known/csp-policy.txt for debugging / curl checks
  *
@@ -103,13 +104,14 @@ function upsertCspInHeaders(fileText, policy) {
     )
     .join('\n');
 
-  if (policy.length <= 2000) {
+  const headerLine = `  Content-Security-Policy: ${policy}`;
+  if (headerLine.length <= 2000) {
     block = block.replace(
       /^( {2}X-Content-Type-Options:[^\n]*\n)/m,
-      `$1  Content-Security-Policy: ${policy}\n`,
+      `$1${headerLine}\n`,
     );
     if (!/^ {2}Content-Security-Policy:/m.test(block)) {
-      block = block.replace(/\n$/, '\n') + `  Content-Security-Policy: ${policy}\n`;
+      block = block.replace(/\n$/, '\n') + `${headerLine}\n`;
     }
   }
 
@@ -136,17 +138,23 @@ if (hashes.length === 0) {
 }
 
 const policy = buildCspPolicy(hashes);
+// Cloudflare rejects the whole _headers line, not the policy value alone.
+const cspHeaderLine = `  Content-Security-Policy: ${policy}`;
 
-if (policy.length > 2000) {
+if (cspHeaderLine.length > 2000) {
   console.error(
-    `csp.mjs: policy is ${policy.length} chars — over Cloudflare _headers 2000 limit. Externalize more inline scripts.`,
+    `csp.mjs: _headers CSP line is ${cspHeaderLine.length} chars (policy ${policy.length}) — over Cloudflare's 2000 limit. Externalize more inline scripts.`,
   );
   process.exit(1);
 }
 
 // 1) Replace sentinel in the Worker bundle (middleware CSP_VALUE).
+// buildCspPolicy already includes report-uri, so asset _headers and the Worker match.
+// A bare-token replace covers a sentinel that esbuild folded into a longer string.
 const quotedSentinel = JSON.stringify(CSP_POLICY_SENTINEL);
 const quotedPolicy = JSON.stringify(policy);
+const singleSentinel = `'${CSP_POLICY_SENTINEL}'`;
+const singlePolicy = `'${policy.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 let serverReplacements = 0;
 for (const file of walkFiles(serverDir)) {
   // Never rewrite .map files: single-quote JS escapes (\' ) are invalid JSON and
@@ -155,12 +163,14 @@ for (const file of walkFiles(serverDir)) {
   const text = readFileSync(file, 'utf8');
   if (!text.includes(CSP_POLICY_SENTINEL)) continue;
   let next = text;
-  if (next.includes(quotedSentinel)) {
-    next = next.split(quotedSentinel).join(quotedPolicy);
-  } else {
-    const single = `'${CSP_POLICY_SENTINEL}'`;
-    const singlePolicy = `'${policy.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-    next = next.split(single).join(singlePolicy);
+  if (next.includes(quotedSentinel)) next = next.split(quotedSentinel).join(quotedPolicy);
+  if (next.includes(singleSentinel)) next = next.split(singleSentinel).join(singlePolicy);
+  if (next.includes(CSP_POLICY_SENTINEL)) {
+    next = next.split(CSP_POLICY_SENTINEL).join(policy);
+  }
+  if (next.includes(CSP_POLICY_SENTINEL)) {
+    console.error(`csp.mjs: sentinel remained in ${file}`);
+    process.exit(1);
   }
   writeFileSync(file, next);
   serverReplacements += 1;
@@ -173,12 +183,32 @@ if (serverReplacements === 0) {
   process.exit(1);
 }
 
+let workerHasReportUri = false;
+for (const file of walkFiles(serverDir)) {
+  if (!/\.(mjs|js)$/.test(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  if (text.includes(CSP_POLICY_SENTINEL)) {
+    console.error(`csp.mjs: sentinel remained in ${file}`);
+    process.exit(1);
+  }
+  // esbuild keeps the suffix as a template: `; report-uri ${CSP_REPORT_PATH}`.
+  const direct = text.includes('report-uri /api/csp-report/');
+  const templated = text.includes('report-uri ${') && text.includes('"/api/csp-report/"');
+  if (direct || templated) workerHasReportUri = true;
+}
+if (!workerHasReportUri) {
+  console.error('csp.mjs: Worker bundle is missing report-uri /api/csp-report/');
+  process.exit(1);
+}
+
 // 2) Write CSP into dist/client/_headers for prerendered ASSETS responses
 if (existsSync(headersPath)) {
   const headersBefore = readFileSync(headersPath, 'utf8');
   const headersAfter = upsertCspInHeaders(headersBefore, policy);
   writeFileSync(headersPath, headersAfter);
-  console.log(`csp.mjs: wrote Content-Security-Policy to dist/client/_headers (${policy.length} chars)`);
+  console.log(
+    `csp.mjs: wrote Content-Security-Policy to dist/client/_headers (line ${cspHeaderLine.length} chars, policy ${policy.length})`,
+  );
 }
 
 // 3) Debug artifact (also proves the build produced a hashed policy)
@@ -187,5 +217,5 @@ mkdirSync(wellKnown, { recursive: true });
 writeFileSync(path.join(wellKnown, 'csp-policy.txt'), `${policy}\n`);
 
 console.log(
-  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s)`,
+  `csp.mjs: enforced CSP with ${hashes.length} script hash(es) across ${htmlFiles.length} HTML file(s); patched ${serverReplacements} server file(s); _headers line ${cspHeaderLine.length} chars`,
 );

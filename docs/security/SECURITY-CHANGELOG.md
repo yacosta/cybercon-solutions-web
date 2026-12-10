@@ -1,5 +1,14 @@
 # Security changelog
 
+## Phase 2 — generator, CORP, CSP reports
+
+9 Dec 2026.
+
+- Removed `<meta name="generator">` from `BaseLayout`.
+- `Cross-Origin-Resource-Policy: same-origin` is on the shared header list.
+- Enforcing CSP stays enforced. Homepage HTML is an asset, so `report-uri /api/csp-report/; report-to csp` is on the hashed `Content-Security-Policy` line in `dist/client/_headers`. Cloudflare counts that whole line, including the header name. `https://www.calendly.com` is omitted from `frame-src` (`https://calendly.com` stays), and `https://www.google-analytics.com` is omitted from `script-src` because gtag loads from `googletagmanager.com`. Collect pixels and beacons still allow the analytics host. `POST /api/csp-report/` returns 204, rate-limits, and logs the directive plus origin and path only.
+- MailerSend code audit is recorded in `docs/security/DNS-EMAIL-REMEDIATION.md`. No DNS record was changed.
+
 ## Phase 8 — MTA-STS Worker and DNS/email recommendations
 
 8 Dec 2026.

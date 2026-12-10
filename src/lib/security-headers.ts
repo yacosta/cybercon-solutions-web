@@ -37,7 +37,6 @@ export const CSP_POLICY_SENTINEL = '@@CSP_ENFORCE_VALUE@@';
 export const CSP_SCRIPT_ORIGINS = [
   'https://challenges.cloudflare.com', // Turnstile api.js
   'https://www.googletagmanager.com', // gtag.js loader (after analytics consent)
-  'https://www.google-analytics.com', // legacy GA script URL if referenced
   'https://assets.apollo.io', // Apollo website tracker (after marketing consent)
   'https://d-code.liadm.com', // LiveIntent, loaded by Apollo when can_track allows
 ] as const;
@@ -63,11 +62,10 @@ export const CSP_CONNECT_ORIGINS = [
   'https://aplo-evnt.com', // Apollo/LiveIntent event sink
 ] as const;
 
-/** Iframes: Turnstile challenge + optional Calendly embed. */
+/** Iframes: Turnstile challenge + Calendly embed (calendly.com, not www). */
 export const CSP_FRAME_ORIGINS = [
   'https://challenges.cloudflare.com',
   'https://calendly.com',
-  'https://www.calendly.com',
 ] as const;
 
 /**
@@ -88,7 +86,7 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
   // wasm-unsafe-eval: Pagefind header/search WASM (not unsafe-eval — Observatory-safe).
   const scriptSrc = ["'self'", "'wasm-unsafe-eval'", ...CSP_SCRIPT_ORIGINS, ...hashes].join(' ');
 
-  return [
+  const directives = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
@@ -107,6 +105,9 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
     `connect-src 'self' ${CSP_CONNECT_ORIGINS.join(' ')}`,
     `frame-src 'self' ${CSP_FRAME_ORIGINS.join(' ')}`,
   ].join('; ');
+  // Same string is written to dist/client/_headers. HTML is served as an asset,
+  // so a Worker-only suffix never reaches the browser.
+  return `${directives}${CSP_REPORT_SUFFIX}`;
 }
 
 /**
@@ -115,6 +116,21 @@ export function buildCspPolicy(scriptHashes: readonly string[] = []): string {
  * compiled Worker so production responses carry the hashed policy.
  */
 export const CSP_VALUE = CSP_POLICY_SENTINEL;
+
+/**
+ * Violation reports. Included in `buildCspPolicy` so asset HTML (`_headers`) and
+ * the Worker send the same policy. The path keeps Astro's trailing slash so the
+ * POST is not redirected. Cloudflare counts the whole `_headers` line, including
+ * `  Content-Security-Policy: `. `https://www.calendly.com` is omitted from
+ * frame-src, and the unused analytics script host is omitted from script-src,
+ * so that line stays at or under 2000 characters.
+ */
+export const CSP_REPORT_PATH = '/api/csp-report/';
+
+export const CSP_REPORT_SUFFIX = `; report-uri ${CSP_REPORT_PATH}; report-to csp`;
+
+/** Reporting API group. Separate from Cloudflare's NEL `Report-To` header. */
+export const CSP_REPORTING_ENDPOINTS_VALUE = `csp="${CSP_REPORT_PATH}"`;
 
 /**
  * Non-CSP security headers for middleware and `public/_headers`.
@@ -134,6 +150,8 @@ export const SECURITY_HEADER_ENTRIES: ReadonlyArray<readonly [string, string]> =
   // Extra hardening (not required by securityheaders.com).
   ['X-Permitted-Cross-Domain-Policies', 'none'],
   ['Cross-Origin-Opener-Policy', 'same-origin'],
+  ['Cross-Origin-Resource-Policy', 'same-origin'],
+  ['Reporting-Endpoints', CSP_REPORTING_ENDPOINTS_VALUE],
 ];
 
 export type ApplySecurityHeadersOptions = {

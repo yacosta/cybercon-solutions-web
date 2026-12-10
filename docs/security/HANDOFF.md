@@ -25,7 +25,7 @@ Full current value, proposed value, validation command, and rollback for each it
 
 ### Decisions needed
 
-- Confirm MailerSend is unused before the SPF edit. The repo has no MailerSend sender, and `spf.mailersend.net` is NXDOMAIN, but Phase 1 did not leave a written finding.
+- Confirm MailerSend is unused before the SPF edit. A 9 Dec 2026 code audit found no MailerSend sender in this repo. Public DNS that day published `include:_spf.mailersend.net` (a real `ip4:212.11.79.0/24` range), not the export's dead `spf.mailersend.net` name. n8n/Clay were not in the repo, so they are still unconfirmed.
 - Confirm the two report mailboxes before any `rua` is published.
 - Choose a DMARC report reader later if you add `rua`. A paid service needs its own approval.
 - CAA only if you still want it after reading Cloudflare’s current CA list.

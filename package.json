@@ -18,6 +18,7 @@
     "cf:deploy": "wrangler deploy",
     "cf:mta-sts": "node scripts/ensure-mta-sts.mjs",
     "test:mta-sts": "node --experimental-strip-types --test scripts/mta-sts-policy.test.ts",
+    "test:csp-report": "node --experimental-strip-types --test scripts/csp-report.test.ts",
     "cf:zaraz-cache": "node scripts/ensure-zaraz-cache-header.mjs",
     "cf:purge-cache": "node scripts/purge-cloudflare-cache.mjs",
     "seo:lengths": "node scripts/seo-lengths.mjs",
